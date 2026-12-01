@@ -37,6 +37,20 @@ module Additionals
       ActionDispatch::Http::URL.full_url_for(::Mailer.default_url_options.except(:script_name)).chomp '/'
     end
 
+    # Scheme, host and port of an external URL for logs and exports. Webhook
+    # URLs often carry their secret in the path (e.g. Slack), the credentials,
+    # the query or the fragment, so whatever follows the origin becomes /***
+    def url_origin(url)
+      uri = URI.parse url.to_s
+      return '***' if uri.host.blank? || uri.scheme.blank?
+
+      origin = "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless uri.port == uri.default_port}"
+      cut = !uri.path.to_s.delete('/').empty? || [uri.query, uri.userinfo, uri.fragment].any?
+      cut ? "#{origin}/***" : origin
+    rescue URI::InvalidURIError
+      '***'
+    end
+
     def now_with_user_time_zone(user = User.current)
       if user.time_zone.nil?
         Time.current

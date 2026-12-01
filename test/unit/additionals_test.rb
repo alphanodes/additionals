@@ -59,6 +59,25 @@ class AdditionalsTest < Additionals::TestCase
     end
   end
 
+  def test_url_origin
+    { 'https://hooks.example.net/services/T01/B02/path-secret' => 'https://hooks.example.net/***',
+      'https://user:pass@hooks.example.net:8443/hook?key=query-secret' => 'https://hooks.example.net:8443/***',
+      'https://user:pass@hooks.example.net' => 'https://hooks.example.net/***',
+      'https://hooks.example.net/?token=query-secret' => 'https://hooks.example.net/***',
+      'http://hooks.example.net:80/' => 'http://hooks.example.net',
+      'https://matrix.example.net' => 'https://matrix.example.net',
+      'https://hooks.example.net/#fragment-secret' => 'https://hooks.example.net/***',
+      'https://[2001:db8::1]:8443/hook' => 'https://[2001:db8::1]:8443/***',
+      'https:///path-secret' => '***',
+      '//hooks.example.net/path-secret' => '***',
+      '/relative/path' => '***',
+      'https://exa mple.net/hook' => '***',
+      nil => '***' }
+      .each do |url, origin|
+      assert_equal origin, Additionals.url_origin(url), url.inspect
+    end
+  end
+
   def test_single_page_limit
     with_settings per_page_options: '10, 35, 50' do
       assert_equal 35, Additionals.single_page_limit

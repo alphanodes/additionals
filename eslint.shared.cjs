@@ -43,8 +43,9 @@ const sharedRules = {
   '@stylistic/comma-dangle': ['error', 'always-multiline'],
   '@stylistic/comma-spacing': 'error',
   '@stylistic/comma-style': 'error',
-  '@stylistic/object-curly-spacing': ['error', 'always'],
-  '@stylistic/array-bracket-spacing': ['error', 'never'],
+  // Defaults: spaces inside {} only, and a list either fits on one line or
+  // puts every item on its own line.
+  '@stylistic/list-style': 'error',
   '@stylistic/space-in-parens': ['error', 'never'],
   '@stylistic/space-infix-ops': 'error',
   '@stylistic/space-before-blocks': 'error',

@@ -257,16 +257,14 @@ describe('RemoteFormController', () => {
     };
 
     it('replace swaps the target element entirely', () => {
-      RemoteFormController.prototype.execute.call({},
-        'replace', target, directive('<span class="new">x</span>'));
+      RemoteFormController.prototype.execute.call({}, 'replace', target, directive('<span class="new">x</span>'));
 
       expect(document.getElementById('t')).toBeNull();
       expect(document.querySelector('#wrap span.new').textContent).toBe('x');
     });
 
     it('prepend inserts content as the first child', () => {
-      RemoteFormController.prototype.execute.call({},
-        'prepend', target, directive('<span class="new">first</span>'));
+      RemoteFormController.prototype.execute.call({}, 'prepend', target, directive('<span class="new">first</span>'));
 
       const t = document.getElementById('t');
 
@@ -275,8 +273,7 @@ describe('RemoteFormController', () => {
     });
 
     it('append inserts content as the last child', () => {
-      RemoteFormController.prototype.execute.call({},
-        'append', target, directive('<span class="new">last</span>'));
+      RemoteFormController.prototype.execute.call({}, 'append', target, directive('<span class="new">last</span>'));
 
       const t = document.getElementById('t');
 
@@ -285,8 +282,7 @@ describe('RemoteFormController', () => {
     });
 
     it('inner replaces all children but keeps the target element', () => {
-      RemoteFormController.prototype.execute.call({},
-        'inner', target, directive('<span class="new">inner</span>'));
+      RemoteFormController.prototype.execute.call({}, 'inner', target, directive('<span class="new">inner</span>'));
 
       const t = document.getElementById('t');
 
@@ -295,8 +291,7 @@ describe('RemoteFormController', () => {
     });
 
     it('remove deletes the target element', () => {
-      RemoteFormController.prototype.execute.call({},
-        'remove', target, directive(''));
+      RemoteFormController.prototype.execute.call({}, 'remove', target, directive(''));
 
       expect(document.getElementById('t')).toBeNull();
     });
@@ -304,8 +299,7 @@ describe('RemoteFormController', () => {
     it('warns about unknown action and does nothing', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-      RemoteFormController.prototype.execute.call({},
-        'destroy-the-page', target, directive('<span>nope</span>'));
+      RemoteFormController.prototype.execute.call({}, 'destroy-the-page', target, directive('<span>nope</span>'));
 
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('destroy-the-page'));
       expect(document.getElementById('t')).not.toBeNull();
@@ -339,8 +333,12 @@ describe('RemoteFormController', () => {
 
     const replaceWithTopAt = (top, reveal = true) => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top });
-      RemoteFormController.prototype.execute.call({},
-        'replace', document.getElementById('t'), directive('<div id="new">x</div>', reveal));
+      RemoteFormController.prototype.execute.call(
+        {},
+        'replace',
+        document.getElementById('t'),
+        directive('<div id="new">x</div>', reveal),
+      );
     };
 
     it('scrolls the inserted element into view when its top is above the window', () => {

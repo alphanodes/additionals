@@ -1,6 +1,11 @@
 /* global AdditionalsWikiToolbar, jsToolBar */
 import {
-  describe, it, expect, vi, beforeEach, afterEach,
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
 } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -80,7 +85,9 @@ describe('AdditionalsWikiToolbar', () => {
     document.body.innerHTML = serverToolbar('first') + serverToolbar('second');
 
     AdditionalsWikiToolbar.register(name, {
-      title: 'Test', onClick: vi.fn(), available: (textarea) => textarea.id === 'second',
+      title: 'Test',
+      onClick: vi.fn(),
+      available: (textarea) => textarea.id === 'second',
     });
 
     expect(document.querySelectorAll(`.jstb_${name}`)).toHaveLength(1);

@@ -1,5 +1,9 @@
 import {
-  describe, it, expect, vi, beforeAll,
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
 } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';

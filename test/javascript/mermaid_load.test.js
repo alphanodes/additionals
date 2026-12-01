@@ -1,5 +1,9 @@
 import {
-  describe, it, expect, vi, beforeEach,
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
 } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -288,7 +292,13 @@ describe('AdditionalsMermaid', () => {
     const diagram = document.getElementById('early');
     setShown(diagram, true);
     const context = vm.createContext({
-      window: { addEventListener: vi.fn() }, document, Element, Promise, ResizeObserver, Event, console,
+      window: { addEventListener: vi.fn() },
+      document,
+      Element,
+      Promise,
+      ResizeObserver,
+      Event,
+      console,
     });
     vm.runInContext(scriptSource('mermaid_load.js'), context);
 

@@ -27,9 +27,28 @@ function hide(element, hidden) {
 }
 
 class AdditionalsChartSettingsController extends Controller {
-  static targets = ['groupBy', 'interval', 'classes', 'classesInput', 'chartType', 'tile', 'series', 'sharesNote', 'order',
-    'maxEntries', 'showEmpty', 'periodSelect', 'periodInfo', 'splitSelect', 'compareSelect', 'compareInfo',
-    'compareSplitInfo', 'withTable', 'withTableInfo', 'summary'];
+  static targets = [
+    'groupBy',
+    'interval',
+    'classes',
+    'classesInput',
+    'chartType',
+    'tile',
+    'series',
+    'sharesNote',
+    'order',
+    'maxEntries',
+    'showEmpty',
+    'periodSelect',
+    'periodInfo',
+    'splitSelect',
+    'compareSelect',
+    'compareInfo',
+    'compareSplitInfo',
+    'withTable',
+    'withTableInfo',
+    'summary',
+  ];
 
   static values = {
     timelineGroups: Array,

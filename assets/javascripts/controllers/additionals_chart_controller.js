@@ -290,7 +290,11 @@ function valueFitsInPart(payload, context, horizontal) {
   const textWidth = estimatedTextWidth(partLabel(payload, context.datasetIndex, context.dataIndex));
   // The labels are placed before the bars grow, so the size they grow to counts
   const {
-    x, y, base, width, height,
+    x,
+    y,
+    base,
+    width,
+    height,
   } = bar.getProps(['x', 'y', 'base', 'width', 'height'], true);
   const length = Math.abs(horizontal ? x - base : y - base);
   const thickness = horizontal ? height : width;
@@ -734,7 +738,10 @@ export function lineAnnotations(canvas, payload) {
       // A line across the values carries its text on the right, where the
       // latest periods are, e.g. still without data
       label: {
-        display: true, content: line.label, position: line.axis === 'x' ? 'start' : 'end', backgroundColor: color,
+        display: true,
+        content: line.label,
+        position: line.axis === 'x' ? 'start' : 'end',
+        backgroundColor: color,
       },
     }];
   }));
@@ -899,11 +906,17 @@ export function matrixConfig(canvas, payload) {
       },
       scales: {
         x: {
-          type: 'category', labels: matrix.columns, offset: true, grid: { display: false },
+          type: 'category',
+          labels: matrix.columns,
+          offset: true,
+          grid: { display: false },
         },
         // The first row on top
         y: {
-          type: 'category', labels: matrix.rows.slice().reverse(), offset: true, grid: { display: false },
+          type: 'category',
+          labels: matrix.rows.slice().reverse(),
+          offset: true,
+          grid: { display: false },
         },
       },
     },
@@ -1320,8 +1333,11 @@ export function sankeyNodeAt(chart, x, y) {
   for (let index = 0; index < elements.length; index += 1) {
     const flow = elements[index].getProps(['x', 'x2', 'y', 'y2', 'height'], true);
     const bottom = Math.max(flow.height, SANKEY_MIN_HIT_HEIGHT);
-    const node = [{ key: flows[index].to, left: flow.x2, top: flow.y2 },
-      { key: flows[index].from, left: flow.x - SANKEY_NODE_WIDTH, top: flow.y }]
+    const node = [{ key: flows[index].to, left: flow.x2, top: flow.y2 }, {
+      key: flows[index].from,
+      left: flow.x - SANKEY_NODE_WIDTH,
+      top: flow.y,
+    }]
       .find(({ left, top }) => x >= left - SANKEY_HIT_TOLERANCE && x <= left + SANKEY_NODE_WIDTH + SANKEY_HIT_TOLERANCE &&
         y >= top - SANKEY_HIT_TOLERANCE && y <= top + bottom + SANKEY_HIT_TOLERANCE);
     if (node) {

@@ -176,6 +176,11 @@ window.AdditionalsWikiToolbar = (() => {
   }
 
   return {
-    register, definitions, contextFor, wrapSelection, replaceSelection, textareaOf,
+    register,
+    definitions,
+    contextFor,
+    wrapSelection,
+    replaceSelection,
+    textareaOf,
   };
 })();

@@ -1,7 +1,33 @@
 /* global Chart */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import AdditionalsChartController, {
-  chartConfig, treemapConfig, treemapTiles, treemapTile, treemapLabelLayout, contrastingText, percentText, sankeyConfig, sankeyNodeAt, valueTicks, tooltipLine, withColors, shareDatasets, lineAnnotations, colorWithAlpha, areaGradient, legendLabels, schemeFill, pageLocale, formatNumber, markerTop, markerPlugin, matrixConfig, calendarConfig, calendarLevel, calendarLegend, calendarMonthLabels,
+  chartConfig,
+  treemapConfig,
+  treemapTiles,
+  treemapTile,
+  treemapLabelLayout,
+  contrastingText,
+  percentText,
+  sankeyConfig,
+  sankeyNodeAt,
+  valueTicks,
+  tooltipLine,
+  withColors,
+  shareDatasets,
+  lineAnnotations,
+  colorWithAlpha,
+  areaGradient,
+  legendLabels,
+  schemeFill,
+  pageLocale,
+  formatNumber,
+  markerTop,
+  markerPlugin,
+  matrixConfig,
+  calendarConfig,
+  calendarLevel,
+  calendarLegend,
+  calendarMonthLabels,
 } from '../../../assets/javascripts/controllers/additionals_chart_controller.js';
 
 function payload(overrides = {}) {
@@ -61,8 +87,13 @@ function sankeyPayload() {
   return {
     type: 'sankey',
     sankey: {
-      nodes: [{ id: 'root', name: 'Projects' }, { id: 'a', name: '<b>A</b>', url: '/projects/a' },
-        { id: 'b', name: 'B', url: '/projects/b' }, { id: 'c', name: 'C', url: '/projects/c' }, { id: 'd', name: 'D', url: '/projects/d' }],
+      nodes: [
+        { id: 'root', name: 'Projects' },
+        { id: 'a', name: '<b>A</b>', url: '/projects/a' },
+        { id: 'b', name: 'B', url: '/projects/b' },
+        { id: 'c', name: 'C', url: '/projects/c' },
+        { id: 'd', name: 'D', url: '/projects/d' },
+      ],
       links: [{ source: 'root', target: 'a' }, { source: 'root', target: 'b' }, { source: 'a', target: 'c' }, { source: 'a', target: 'd' }],
     },
   };
@@ -149,8 +180,11 @@ describe('chart configuration', () => {
       labels: ['Sep', 'Oct'],
       secondaryLabel: 'Issues',
       totalLabel: 'Days',
-      datasets: [{ label: 'Median', type: 'line', data: [2.5, null] },
-        { label: 'Closed', axis: 'secondary', data: [12, 0] }],
+      datasets: [{ label: 'Median', type: 'line', data: [2.5, null] }, {
+        label: 'Closed',
+        axis: 'secondary',
+        data: [12, 0],
+      }],
     });
   }
 
@@ -272,8 +306,11 @@ describe('chart configuration', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     render(payload({
       type: 'bar_vertical',
-      datasets: [{ label: 'Open', data: [3, 1], urls: ['/issues?open=1', null] },
-        { label: 'Bugs', data: [2, 0], urls: ['/issues?bugs=1', null] }],
+      datasets: [{
+        label: 'Open',
+        data: [3, 1],
+        urls: ['/issues?open=1', null],
+      }, { label: 'Bugs', data: [2, 0], urls: ['/issues?bugs=1', null] }],
     }));
 
     config().options.onClick({}, [{ datasetIndex: 1, index: 0 }]);
@@ -305,7 +342,10 @@ describe('chart configuration', () => {
     render(stackedPayload());
 
     const label = config().options.plugins.tooltip.callbacks.label({
-      dataset: { label: 'New' }, datasetIndex: 0, dataIndex: 0, raw: 3,
+      dataset: { label: 'New' },
+      datasetIndex: 0,
+      dataIndex: 0,
+      raw: 3,
     });
 
     expect(label).toBe('New: 3 (75%)');
@@ -513,9 +553,11 @@ describe('chart configuration', () => {
     const item = { parsed: { isOthers: true, _data: { label: 'Rest', others: Array.from({ length: 1448 }) }, v: 1 } };
     const tooltip = (data) => treemapConfig(document.createElement('canvas'), payload(data)).options.plugins.tooltip.callbacks;
 
-    expect([tooltip({ type: 'treemap', restCountLabel: 'Number of entries' }).title([item]),
+    expect([
+      tooltip({ type: 'treemap', restCountLabel: 'Number of entries' }).title([item]),
       tooltip({ type: 'treemap', restCountLabel: 'Number of entries' }).label(item),
-      tooltip({ type: 'treemap' }).label(item)])
+      tooltip({ type: 'treemap' }).label(item),
+    ])
       .toEqual(['Rest', ['Quantity: 25%', 'Number of entries: 1,448'], ['Quantity: 25%']]);
   });
 
@@ -588,8 +630,12 @@ describe('treemap labels', () => {
 
   // Text below the smallest size cannot be read, the name is in the tooltip
   it('leaves a tile empty where not even the share fits', () => {
-    expect([treemapLabelLayout(['Office', '4.1%'], 15, 300, measure),
-      treemapLabelLayout(['Office', '4.1%'], 300, 12, measure)]).toEqual([null, null]);
+    expect([treemapLabelLayout(
+      ['Office', '4.1%'],
+      15,
+      300,
+      measure,
+    ), treemapLabelLayout(['Office', '4.1%'], 300, 12, measure)]).toEqual([null, null]);
   });
 
   it('writes dark text on light tiles and light text on dark ones', () => {
@@ -784,8 +830,11 @@ describe('burndown lines', () => {
       type: 'line',
       labels: ['1.6.', '2.6.', '3.6.'],
       points: false,
-      datasets: [{ label: 'Open', data: [3, 2, null], fill: true },
-        { label: 'Ideal', data: [3, 1.5, 0], style: 'dotted' }],
+      datasets: [{ label: 'Open', data: [3, 2, null], fill: true }, {
+        label: 'Ideal',
+        data: [3, 1.5, 0],
+        style: 'dotted',
+      }],
       ...overrides,
     });
   }
@@ -803,16 +852,30 @@ describe('burndown lines', () => {
   });
 
   it('draws a line on top on request', () => {
-    const { datasets } = chartConfig(null, burndownPayload({ datasets: [{ label: 'Open', data: [3, 2, null], fill: true },
-      { label: 'Total', data: [3, 2, null], onTop: true }] })).data;
+    const { datasets } = chartConfig(null, burndownPayload({ datasets: [{
+      label: 'Open',
+      data: [3, 2, null],
+      fill: true,
+    }, {
+      label: 'Total',
+      data: [3, 2, null],
+      onTop: true,
+    }] })).data;
 
     expect(datasets[1].order).toBeLessThan(datasets[0].order);
   });
 
   // Chart.js draws a lower order above a higher one
   it('draws a later line on top above an earlier one', () => {
-    const { datasets } = chartConfig(null, burndownPayload({ datasets: [{ label: 'Total', data: [3, 2, null], onTop: true },
-      { label: 'Compare', data: [3, 2, null], onTop: true }] })).data;
+    const { datasets } = chartConfig(null, burndownPayload({ datasets: [{
+      label: 'Total',
+      data: [3, 2, null],
+      onTop: true,
+    }, {
+      label: 'Compare',
+      data: [3, 2, null],
+      onTop: true,
+    }] })).data;
 
     expect(datasets[1].order).toBeLessThan(datasets[0].order);
   });
@@ -831,8 +894,11 @@ describe('burndown lines', () => {
 
   // E.g. statuses stacked with the closed ones at the bottom, listed as sorted
   it('orders legend and tooltip by the legend order of the datasets', () => {
-    const { plugins } = chartConfig(null, burndownPayload({ datasets: [{ label: 'Closed', data: [1], legendOrder: 2 },
-      { label: 'New', data: [1], legendOrder: 1 }, { label: 'Compare', data: [1] }] })).options;
+    const { plugins } = chartConfig(null, burndownPayload({ datasets: [
+      { label: 'Closed', data: [1], legendOrder: 2 },
+      { label: 'New', data: [1], legendOrder: 1 },
+      { label: 'Compare', data: [1] },
+    ] })).options;
     const items = [{ datasetIndex: 0 }, { datasetIndex: 1 }, { datasetIndex: 2 }];
 
     expect([...items].sort(plugins.legend.labels.sort).map((item) => item.datasetIndex)).toEqual([1, 0, 2]);
@@ -910,9 +976,12 @@ describe('bars with lines and markers', () => {
       type: 'bar_vertical',
       stacked: true,
       labels: ['Jan', 'Feb'],
-      datasets: [{ label: 'Paid', data: [10, 20], markers: ['worst', 'best'] },
-        { label: 'Sent', data: [5, 0] },
-        { label: '2025', data: [12, 18], type: 'line', style: 'dashed' }],
+      datasets: [{ label: 'Paid', data: [10, 20], markers: ['worst', 'best'] }, { label: 'Sent', data: [5, 0] }, {
+        label: '2025',
+        data: [12, 18],
+        type: 'line',
+        style: 'dashed',
+      }],
       ...overrides,
     });
   }
@@ -1038,7 +1107,9 @@ describe('bars with lines and markers', () => {
     const texts = [];
     const chart = {
       ctx: {
-        save() {}, restore() {}, fillText: (text, x, y) => texts.push([text, x, y]),
+        save() {},
+        restore() {},
+        fillText: (text, x, y) => texts.push([text, x, y]),
       },
       data: { datasets: [{ markers: ['best'] }] },
       options: { scales: { y: {} } },
@@ -1068,7 +1139,12 @@ describe('matrix', () => {
         columns: ['Mon', 'Tue'],
         rows: ['Anna', 'Ben'],
         cells: [{
-          x: 'Mon', y: 'Anna', color: '--test-red', title: 'Anna - Monday', lines: ['Booked: 2 h'], url: '/anna',
+          x: 'Mon',
+          y: 'Anna',
+          color: '--test-red',
+          title: 'Anna - Monday',
+          lines: ['Booked: 2 h'],
+          url: '/anna',
         }],
       },
     });
@@ -1160,7 +1236,10 @@ describe('stacked as shares', () => {
   it('names the count and the share in the tooltip', () => {
     const { options } = chartConfig(null, sharePayload());
     const label = options.plugins.tooltip.callbacks.label({
-      dataset: { label: 'Estimated' }, datasetIndex: 0, dataIndex: 0, raw: 25,
+      dataset: { label: 'Estimated' },
+      datasetIndex: 0,
+      dataIndex: 0,
+      raw: 25,
     });
 
     expect(label).toBe('Estimated: 1 (25%)');

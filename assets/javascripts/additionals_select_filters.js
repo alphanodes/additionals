@@ -13,8 +13,20 @@
 var additionalsSelectFilters = window.additionalsSelectFilters || { type: {}, fieldFormat: {}, field: {} }; // eslint-disable-line no-var
 window.additionalsSelectFilters = additionalsSelectFilters;
 
-var ADDITIONALS_SELECT_VALUE_KEYS = ['url', 'tags', 'scopedTags', 'freeInput', 'freeInputPattern', 'renderer', // eslint-disable-line no-var
-  'valueKey', 'placeholder', 'allowClear', 'minInputLength', 'width', 'suggestion'];
+var ADDITIONALS_SELECT_VALUE_KEYS = [ // eslint-disable-line no-var
+  'url',
+  'tags',
+  'scopedTags',
+  'freeInput',
+  'freeInputPattern',
+  'renderer',
+  'valueKey',
+  'placeholder',
+  'allowClear',
+  'minInputLength',
+  'width',
+  'suggestion',
+];
 
 // The options of the filter +field+: a field name wins over its field format,
 // which wins over its filter type

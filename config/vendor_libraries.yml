@@ -69,16 +69,16 @@ dhtmlxgantt:
     sha256: b538141aac6b42f66100ce97d48584b9516e3acbbceb97d6321277c8508f3a30
 mermaid:
   package: mermaid
-  version: 12.4.0
+  version: 12.4.1
   title: mermaid
   guide: docs/updating-mermaid.md
   files:
   - source: dist/mermaid.min.js
     target: assets/javascripts/vendor/mermaid.min.js
-    sha256: c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094
+    sha256: 9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820
   - source: dist/mermaid.min.js.map
     target: assets/javascripts/vendor/mermaid.min.js.map
-    sha256: 4771cc84d0c13680a976b98774067511a3b572de6ba3fc18d769958a36d51f39
+    sha256: e2e5c0321d4c1d9ef2d8262fe53f557d3c73cf3ca6405ffcf01a82c41c7c2f28
 sortable:
   package: sortablejs
   version: 1.15.7

@@ -2,7 +2,7 @@
 
 ## 4.7.0
 
-- Requires Redmine 7.0.3 or higher
+- Requires Redmine 7.0.4 or higher
 - Select fields search faster and no longer clash with other plugins; user and group selects offer groups before typing
 - Assignee selection offers the author of the latest note
 - Dashboards: block settings are checked, query list blocks can change their query and columns, new chart blocks for any query

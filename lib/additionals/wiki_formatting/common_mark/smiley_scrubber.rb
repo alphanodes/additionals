@@ -11,7 +11,7 @@ module Additionals
           return unless node.text?
           return if ancestor? node, %w[pre code]
 
-          content = node.text
+          content = escape_text_markup node.text
           html = render_inline_smileys content
           return if html == content
 

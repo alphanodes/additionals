@@ -117,6 +117,30 @@ module WikiFormatting
       end
     end
 
+    # The scrubbers run on sanitized HTML: escaped markup next to a smiley or
+    # an emoji has to stay text and must not be parsed as HTML again.
+    def test_escaped_html_next_to_smileys_and_emojis_stays_text
+      with_plugin_settings 'additionals', legacy_smiley_support: 1,
+                                          emoji_support: 1 do
+        [':)', ':smile:', '😄'].each do |trigger|
+          result = Redmine::WikiFormatting::CommonMark::Formatter.new("&lt;img src=x onerror=alert(1)&gt; #{trigger}").to_html
+
+          assert_not_includes result, '<img', trigger
+          assert_includes result, '&lt;img src=x onerror=alert(1)&gt;', trigger
+        end
+      end
+    end
+
+    def test_less_than_sign_next_to_a_smiley_stays_text
+      with_plugin_settings 'additionals', legacy_smiley_support: 1,
+                                          emoji_support: 1 do
+        result = Redmine::WikiFormatting::CommonMark::Formatter.new('if a<b then :) and a & b').to_html
+
+        assert_includes result, 'if a&lt;b then <span class="additionals smiley icon smiley-smiley"'
+        assert_includes result, '</span></span> and a &amp; b'
+      end
+    end
+
     # The emoji scrubber only looks closer at text that can hold an emoji:
     # these cases guard that the shortcut misses none.
     def test_unicode_emojis_next_to_umlauts_digits_and_keycaps

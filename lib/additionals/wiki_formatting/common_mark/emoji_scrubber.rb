@@ -18,6 +18,7 @@ module Additionals
           named = with_emoji? content
           return unless unicode || named
 
+          content = escape_text_markup content
           html = unicode ? emoji_unicode_element_unicode_filter(content) : content
           html = emoji_name_element_unicode_filter html if named
 

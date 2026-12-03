@@ -31,6 +31,14 @@ module Additionals
     # evaluation, which cost 22 compilations per text node.
     SMILEY_PATTERNS = SMILEYS.transform_values { |regexp| /(\s|^|>|\))(!)?(#{regexp})(?=\W|$|<)/m }.freeze
 
+    # The CommonMark scrubbers replace a text node with markup built from its
+    # decoded text, which is parsed as HTML again. Escaping & and < keeps what
+    # the user wrote as text. > and ' stay, the smiley patterns need them (>:)
+    # and :'(), and without < no tag can start.
+    def escape_text_markup(text)
+      text.gsub(/[&<]/, '&' => '&amp;', '<' => '&lt;')
+    end
+
     def render_inline_smileys(text)
       return text if text.blank?
 

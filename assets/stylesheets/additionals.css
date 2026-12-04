@@ -851,3 +851,11 @@ table.entity-list td.block_column pre {
 .available-variables a.var {
   white-space: nowrap;
 }
+
+/* Redmine 7.0 EOL: core 7.0 indents a context menu folder by the width of an icon,
+   as its own folders have none. A folder with an icon of its own (tags, new invoice,
+   new wiki page with template) gets the padding of the other icon entries instead.
+   The context menu of Redmine 7.1 is a dropdown-content and needs no fix. */
+#context-menu:not(.dropdown-content) li a.submenu.icon {
+  padding-inline-start: 8px;
+}

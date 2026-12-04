@@ -36,8 +36,11 @@ class ClipboardFeedbackController extends Controller {
 
   showIconFeedback() {
     if (typeof updateSVGIcon === 'function') {
+      // Remember the icon only once: a second click within the timeout would read the checkmark
+      const href = this.element.querySelector('svg.icon-svg use')?.getAttribute('href') || '';
+      this.originalIcon ??= href.split('#icon--')[1] || 'copy';
       updateSVGIcon(this.element, 'checked');
-      setTimeout(() => updateSVGIcon(this.element, 'copy'), 2000);
+      setTimeout(() => updateSVGIcon(this.element, this.originalIcon), 2000);
     }
   }
 

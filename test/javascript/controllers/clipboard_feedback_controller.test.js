@@ -70,12 +70,30 @@ describe('ClipboardFeedbackController', () => {
       expect(updateSVGIcon).toHaveBeenCalledWith(ctx.element, 'checked');
     });
 
-    it('reverts to copy icon after timeout', () => {
+    it('reverts to copy icon after timeout when the icon has no sprite reference', () => {
       vi.useFakeTimers();
       ClipboardFeedbackController.prototype.showIconFeedback.call(ctx);
       vi.advanceTimersByTime(2000);
 
-      expect(updateSVGIcon).toHaveBeenCalledWith(ctx.element, 'copy');
+      expect(updateSVGIcon).toHaveBeenLastCalledWith(ctx.element, 'copy');
+      vi.useRealTimers();
+    });
+
+    it('reverts to the original icon, also after a second click within the timeout', () => {
+      document.body.innerHTML = '<a id="btn"><svg class="icon-svg"><use href="/assets/icons.svg#icon--copy-link"></use></svg></a>';
+      ctx = { element: document.getElementById('btn') };
+      // Same behavior as updateSVGIcon of Redmine core
+      globalThis.updateSVGIcon = vi.fn((element, icon) => {
+        const use = element.querySelector('use');
+        use.setAttribute('href', use.getAttribute('href').replace(/#.*$/, `#icon--${icon}`));
+      });
+
+      vi.useFakeTimers();
+      ClipboardFeedbackController.prototype.showIconFeedback.call(ctx);
+      ClipboardFeedbackController.prototype.showIconFeedback.call(ctx);
+      vi.advanceTimersByTime(2000);
+
+      expect(ctx.element.querySelector('use').getAttribute('href')).toBe('/assets/icons.svg#icon--copy-link');
       vi.useRealTimers();
     });
   });

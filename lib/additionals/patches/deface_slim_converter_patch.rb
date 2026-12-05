@@ -7,7 +7,9 @@ module Additionals
     # for ERB that outputs as is. Rails escapes <%= %> itself, so text was escaped twice
     # and a translation like L'albero showed as L&#39;albero
     # (https://github.com/spree/deface/issues/173). Without the escaping of Slim, Rails
-    # escapes once, and html_safe strings stay as they are.
+    # escapes once, and html_safe strings stay as they are. Static text of the template
+    # (literal attribute values, = 'literal') is no longer escaped either, so a Slim view
+    # used by Deface must not put " in a literal attribute value or < in a literal output.
     module DefaceSlimConverterPatch
       private
 

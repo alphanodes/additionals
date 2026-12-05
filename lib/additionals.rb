@@ -251,7 +251,8 @@ module Additionals
                         { target: Redmine::Views::LabelledFormBuilder, patch: 'LabelledFormBuilder' },
                         { target: WatchersHelper, patch: 'WatchersHelper' },
                         { target: QueriesHelper, patch: 'QueriesHelper' },
-                        { target: Redmine::FieldFormat::UserFormat, patch: 'UserFormat' }]
+                        { target: Redmine::FieldFormat::UserFormat, patch: 'UserFormat' },
+                        { target: Redmine::Views::ApiTemplateHandler, patch: 'ApiTemplateHandler' }]
 
       # Filter search types based on disabled modules
       Redmine::Search.singleton_class.prepend Additionals::Patches::SearchPatch
@@ -294,6 +295,9 @@ module Additionals
 
       # Global search providers of all plugins
       GlobalSearch.load!
+
+      # API extensions of all plugins
+      ApiExtensions.load!
     end
 
     def add_wiki_formatting_patches

@@ -546,6 +546,20 @@ module Additionals
       ActiveSupport::Notifications.unsubscribe subscriber if subscriber
     end
 
+    # The answer of an API path in both formats, as parsed JSON and as XML
+    # document, for API tests (they have credentials) checking an API extension:
+    #
+    #   json, xml = api_get_json_and_xml '/groups', headers: credentials('admin')
+    def api_get_json_and_xml(path, params: {}, headers: {})
+      %w[json xml].map do |format|
+        get "#{path}.#{format}", params:, headers: headers
+
+        assert_response :success
+
+        format == 'json' ? response.parsed_body : Nokogiri::XML(response.body)
+      end
+    end
+
     # The view context Redmine builds for the pages of a controller. Helper tests
     # call the helpers on it instead of including modules, so they see the
     # helpers, patches and method resolution of a real view. Pass the controller

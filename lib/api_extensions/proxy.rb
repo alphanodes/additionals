@@ -44,8 +44,9 @@ module ApiExtensions
 
     def proxy_write(name, method, args, block)
       frame = @frames.last
-      # A key the template (or an extension before) wrote already
-      return if proxy_adding_to?(frame) && frame.written.include?(name)
+      # A key the template (or an extension before) wrote already, not one this
+      # extension writes again (elements of the same name in a row)
+      return if proxy_adding_to?(frame) && @written_before.include?(name)
       return if proxy_replaced? frame, name
 
       frame.written << name
@@ -133,11 +134,12 @@ module ApiExtensions
     end
 
     def proxy_adding(frame)
-      previous = @adding
+      previous = [@adding, @written_before]
       @adding = frame
+      @written_before = frame.written.dup
       yield
     ensure
-      @adding = previous
+      @adding, @written_before = previous
     end
 
     def proxy_replacing(frame, name)

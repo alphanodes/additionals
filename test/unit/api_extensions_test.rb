@@ -217,6 +217,16 @@ class ApiExtensionsTest < Additionals::TestCase
     assert_equal ['true'], xml.xpath('/groups/group[1]/marker').map(&:text)
   end
 
+  def test_extension_writes_elements_of_the_same_name_in_a_row
+    extension = group_extension do
+      define_method :add do |api, _group|
+        [1, 2].each { |id| api.entry(id:) { api.note "Entry #{id}" } }
+      end
+    end
+
+    assert_equal ['Entry 1', 'Entry 2'], render_index('xml', extension).xpath('/groups/group[1]/entry/note').map(&:text)
+  end
+
   def test_several_extensions_on_one_node
     first = group_extension do
       define_method :add do |api, _group|

@@ -3,6 +3,7 @@
 ## 4.8.0
 
 - Plugins extend the REST API answers of Redmine and of other plugins, the issue list included, without copying its templates (see `docs/api-extensions.md`)
+- The project and time entry lists of the REST API load the enabled modules of their projects at once
 - Texts with quotes or apostrophes, for example French translations, no longer show as `&#39;` or `&quot;` in Slim views that plugins insert into Redmine pages
 
 ## 4.7.0

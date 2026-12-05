@@ -9,6 +9,7 @@ module Additionals
 
       included do
         include InstanceMethods
+        prepend InstanceOverwriteMethods
 
         before_action :find_dashboard, only: %i[show]
 
@@ -21,6 +22,20 @@ module Additionals
         helper :dashboards
 
         include DashboardsHelper
+      end
+
+      module InstanceOverwriteMethods
+        # The API answer checks permissions per project and names a visible
+        # parent, both read the enabled modules: loaded for the page at once.
+        # Not in ProjectQuery#results_scope, whose relation core loads already
+        # for the last activity dates.
+        def index
+          super
+          return unless api_request? && @projects
+
+          @projects = @projects.to_a
+          ActiveRecord::Associations::Preloader.new(records: @projects, associations: [:enabled_modules, { parent: :enabled_modules }]).call
+        end
       end
 
       module InstanceMethods

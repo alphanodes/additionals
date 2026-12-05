@@ -39,5 +39,12 @@ module ApiTest
       assert_equal 'application/xml', @response.media_type
       assert_select 'project>active_new_ticket_message'
     end
+
+    test 'GET /projects.json loads modules and parents independent of the number of projects' do
+      modules = /FROM [`"]?enabled_modules/
+      few = count_sql_queries(matching: modules) { get '/projects.json?limit=2', headers: credentials('admin') }
+
+      assert_equal few, count_sql_queries(matching: modules) { get '/projects.json?limit=6', headers: credentials('admin') }
+    end
   end
 end

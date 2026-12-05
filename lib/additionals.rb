@@ -228,6 +228,7 @@ module Additionals
                           Mailer
                           Project
                           ProjectQuery
+                          TimeEntryQuery
                           Wiki
                           WikiPage
                           ProjectsController

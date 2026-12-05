@@ -262,6 +262,13 @@ module Additionals
         Deface::Override.prepend Additionals::Patches::DefaceOverridePatch
       end
 
+      # Text of a Slim partial is escaped once, not twice. The railtie of Deface loads its
+      # Slim converter only if Slim is loaded, which slim-rails of additionals does.
+      require 'deface/slim_converter'
+      unless Deface::SlimConverter.ancestors.any? { |mod| mod.name == 'Additionals::Patches::DefaceSlimConverterPatch' }
+        Deface::SlimConverter.prepend Additionals::Patches::DefaceSlimConverterPatch
+      end
+
       loader.add_global_helper [Additionals::Helpers,
                                 AdditionalsAssetLoaderHelper,
                                 AdditionalsClipboardHelper,

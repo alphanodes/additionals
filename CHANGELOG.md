@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.8.0
+
+- Texts with quotes or apostrophes, for example French translations, no longer show as `&#39;` or `&quot;` in Slim views that plugins insert into Redmine pages
+
 ## 4.7.0
 
 - Requires Redmine 7.0.4 or higher

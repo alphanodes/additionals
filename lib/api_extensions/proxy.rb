@@ -42,6 +42,11 @@ module ApiExtensions
 
     private
 
+    # See ApiExtensions.builder
+    def proxy_api
+      @api
+    end
+
     def proxy_write(name, method, args, block)
       frame = @frames.last
       # A key the template (or an extension before) wrote already, not one this

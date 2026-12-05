@@ -29,6 +29,12 @@ module ApiExtensions
       nodes ? Proxy.new(api, view, nodes, template) : api
     end
 
+    # The builder behind the proxy, for code that asks for its class: a Proxy is
+    # a BasicObject, Redmine::Views::Builders::Xml === api does not see through it
+    def builder(api)
+      Proxy === api ? api.__send__(:proxy_api) : api # rubocop:disable Style/CaseEquality
+    end
+
     # The template as extensions name it (issues/index). A template another
     # plugin hands in as source has no virtual path, its file tells the name.
     def template_key(template)

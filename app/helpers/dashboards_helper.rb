@@ -5,7 +5,7 @@ module DashboardsHelper
   # settings as elements and lists as values, while JSON nests them as they are.
   # Asked through the class: the XML builder turns any method call into a tag.
   def api_block_settings(api, settings)
-    return api.settings settings unless Redmine::Views::Builders::Xml === api # rubocop:disable Style/CaseEquality
+    return api.settings settings unless Redmine::Views::Builders::Xml === ApiExtensions.builder(api) # rubocop:disable Style/CaseEquality
 
     xml_api_value api, :settings, settings
   end

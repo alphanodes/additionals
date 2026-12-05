@@ -35,6 +35,16 @@ class ApiExtensionsTest < Additionals::TestCase
     assert_same builder, ApiExtensions.wrap(builder, build_redmine_view, INDEX)
   end
 
+  def test_builder_behind_the_proxy
+    builder = Redmine::Views::Builders::Xml.new ActionDispatch::TestRequest.create, ActionDispatch::TestResponse.create
+    extension = Class.new(ApiExtensions::Base) { node INDEX, 'groups/group', records: :@groups }
+
+    ApiExtensions.with_extensions extension do
+      assert_same builder, ApiExtensions.builder(ApiExtensions.wrap(builder, build_redmine_view, INDEX))
+    end
+    assert_same builder, ApiExtensions.builder(builder)
+  end
+
   def test_add_to_every_record_of_a_list_in_json_and_xml
     extension = group_extension do
       define_method :add do |api, group|

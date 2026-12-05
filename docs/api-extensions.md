@@ -90,6 +90,7 @@ API templates of plugins are extended the same way and need nothing for it, as l
 
 - write `api.id` first in each element of a list, so `records:` finds the record
 - keep a list in an instance variable (`@entries`), not only in a local variable
+- ask for the class of the builder through `ApiExtensions.builder(api)`: with extensions `api` is the proxy, and `Redmine::Views::Builders::Xml === api` is false
 
 ## Outside of a Request
 

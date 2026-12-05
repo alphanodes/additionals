@@ -84,7 +84,13 @@ module ApiTest
                                     layout_settings: { 'issuequery' => { query_id: queries(:queries_001).id.to_s, own_columns: '1',
                                                                          columns: %w[tracker subject] } }
 
-      get "/dashboards/#{dashboard.id}.xml", headers: credentials('admin')
+      # With an extension the template writes into the proxy, which hides the class of the builder
+      extension = Class.new ApiExtensions::Base do
+        node 'dashboards/show', 'dashboard', record: :@dashboard
+      end
+      ApiExtensions.with_extensions extension do
+        get "/dashboards/#{dashboard.id}.xml", headers: credentials('admin')
+      end
 
       assert_select 'block>settings>columns[type="array"]>value', count: 2
       assert_select 'block>settings>columns>value', text: 'subject'

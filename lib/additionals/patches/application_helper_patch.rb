@@ -32,9 +32,13 @@ module Additionals
           end
         end
 
-        # The jsToolBar of Redmine 7.0 is drawn by a script behind its textarea
-        def wiki_toolbar(field_id, preview_url: preview_text_path, &)
-          capture(&) + wikitoolbar_for(field_id, preview_url).to_s
+        # The jsToolBar of Redmine 7.0 is drawn by a script behind its textarea.
+        # toolbar: false leaves the textarea without buttons and preview
+        def wiki_toolbar(field_id, preview_url: preview_text_path, toolbar: true, &)
+          field = capture(&)
+          return field unless toolbar
+
+          field + wikitoolbar_for(field_id, preview_url).to_s
         end
 
         def wiki_textarea_options(options)

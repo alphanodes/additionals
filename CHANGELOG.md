@@ -5,6 +5,7 @@
 - Plugins extend the REST API answers of Redmine and of other plugins, the issue list included, without copying its templates (see `docs/api-extensions.md`)
 - The project and time entry lists of the REST API load the enabled modules of their projects at once
 - The dashboard API offers no `api_dashboard_show` hook anymore, API extensions take its place
+- Custom fields with full text formatting in plugin forms follow the wiki toolbar of Redmine 7.1
 - Texts with quotes or apostrophes, for example French translations, no longer show as `&#39;` or `&quot;` in Slim views that plugins insert into Redmine pages
 
 ## 4.7.0

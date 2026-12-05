@@ -42,8 +42,35 @@ class AdditionalsWikiToolbarHelperTest < Additionals::HelperTest
       html = @redmine_view.custom_field_tag_with_label :issue, custom_value, wiki_toolbar: true, preview_url: '/preview/cf'
 
       assert_wiki_toolbar field_id, html, preview_url: '/preview/cf'
-      assert_not_includes @redmine_view.custom_field_tag_with_label(:issue, custom_value), 'jstBlock'
-      assert_not_includes @redmine_view.custom_field_tag_with_label(:issue, custom_value), 'jsToolBar'
+      assert_no_wiki_toolbar field_id, @redmine_view.custom_field_tag_with_label(:issue, custom_value)
+    end
+  end
+
+  # A full text field in a div, as the wiki toolbar around it is a block, the others in a paragraph
+  def test_custom_field_form_field_wraps_the_field_by_its_text_formatting
+    full = IssueCustomField.create! name: 'Long text', field_format: 'text', text_formatting: 'full',
+                                    is_for_all: true, trackers: Tracker.all
+    plain = IssueCustomField.create! name: 'Plain text', field_format: 'text', text_formatting: '',
+                                     is_for_all: true, trackers: Tracker.all
+    values = @issue.custom_field_values.index_by(&:custom_field)
+
+    with_settings text_formatting: 'common_mark' do
+      html = @redmine_view.custom_field_form_field :issue, values[full], wiki_toolbar: true, preview_url: '/preview/cf'
+
+      assert_select_in html, 'div.form-field > label[for=?]', "issue_custom_field_values_#{full.id}"
+      assert_wiki_toolbar "issue_custom_field_values_#{full.id}", html, preview_url: '/preview/cf'
+      assert_select_in @redmine_view.custom_field_form_field(:issue, values[plain]),
+                       "p > textarea#issue_custom_field_values_#{plain.id}"
+    end
+  end
+
+  def test_wiki_toolbar_without_toolbar_renders_no_buttons
+    with_settings text_formatting: 'common_mark' do
+      html = @redmine_view.wiki_toolbar 'notes', toolbar: false do
+        @redmine_view.text_area_tag 'notes', 'Some text'
+      end
+
+      assert_no_wiki_toolbar 'notes', html
     end
   end
 

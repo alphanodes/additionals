@@ -144,18 +144,16 @@ module Additionals
     end
 
     # The textarea with the wiki toolbar, in the response or in the given html:
-    # inside the server rendered toolbar of Redmine 7.1, behind it the script of
-    # the jsToolBar of Redmine 7.0 (https://www.redmine.org/issues/43259)
+    # inside the server rendered toolbar of Redmine 7.1 with its buttons, behind it
+    # the script of the jsToolBar of Redmine 7.0 (https://www.redmine.org/issues/43259)
     # TODO(Redmine 7.0 EOL): keep the toolbar element only
     def assert_wiki_toolbar(field_id, html = nil, preview_url: nil)
       if defined? Redmine::WikiToolbar
         selector = +'div.jstBlock[data-controller=wiki-toolbar]'
         selector << "[data-wiki-toolbar-preview-url-value=\"#{preview_url}\"]" if preview_url
-        if html
-          assert_select_in html, "#{selector} textarea##{field_id}"
-        else
-          assert_select "#{selector} textarea##{field_id}"
-        end
+
+        assert_select_response_or_html html, "#{selector} textarea##{field_id}"
+        assert_select_response_or_html html, "#{selector}:has(textarea##{field_id}) .jstTabs .jstElements"
       else
         body = html || response.body
 
@@ -163,6 +161,19 @@ module Additionals
         assert_includes body, "new jsToolBar(document.getElementById('#{field_id}'))"
         assert_includes body, "setPreviewUrl('#{preview_url}')" if preview_url
       end
+    end
+
+    # The textarea without buttons and preview of the wiki toolbar. Redmine 7.1 may
+    # still render the toolbar element around it, for its keyboard shortcuts.
+    # TODO(Redmine 7.0 EOL): drop the jsToolBar check
+    def assert_no_wiki_toolbar(field_id, html = nil)
+      assert_select_response_or_html html, "textarea##{field_id}"
+      assert_select_response_or_html html, '.jstTabs', count: 0
+      assert_not_includes html || response.body, 'jsToolBar'
+    end
+
+    def assert_select_response_or_html(html, ...)
+      html ? assert_select_in(html, ...) : assert_select(...)
     end
 
     # Assert against the top menu, matching both the Redmine 6.x (#top-menu) and

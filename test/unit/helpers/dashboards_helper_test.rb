@@ -47,6 +47,23 @@ class DashboardsHelperTest < Additionals::HelperTest
     assert_nil resolve_async_min_height({}, { data_check_class: empty_chart })
   end
 
+  def test_page_title_of_the_default_dashboard_is_the_label
+    User.current = users :users_001
+
+    assert_equal 'Home', build_redmine_view(WelcomeController).dashboard_page_title('Home', dashboards(:system_default_welcome))
+  end
+
+  # Another dashboard adds its name, the label leads back to the default dashboard
+  def test_page_title_of_another_dashboard_links_the_label_to_the_default_dashboard
+    User.current = users :users_001
+    dashboard = dashboards :public_welcome
+    title = Nokogiri::HTML5.fragment build_redmine_view(WelcomeController).dashboard_page_title('Home', dashboard)
+
+    assert_equal ['Home', "/?dashboard_id=#{dashboards(:system_default_welcome).id}"],
+                 [title.at_css('a').text, title.at_css('a')['href']]
+    assert_match(/#{Regexp.escape dashboard.name}\z/, title.text)
+  end
+
   def test_contextual_links_of_a_block_link_its_icon_with_the_label_as_title
     block_class = Class.new DashboardBlocks::Base do
       def contextual_links

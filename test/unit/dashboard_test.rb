@@ -27,6 +27,20 @@ class DashboardContentRestrictedStub < DashboardContent
   def self.blocks_accessible?(_user) = false
 end
 
+# A dashboard type whose page always shows its sidebar
+class DashboardContentSidebarStub < DashboardContent
+  TYPE_NAME = 'SidebarStubDashboard'
+
+  def self.sidebar_always_shown? = true
+end
+
+# A dashboard type without visibility by roles, e.g. for admins only
+class DashboardContentNoRolesStub < DashboardContent
+  TYPE_NAME = 'NoRolesStubDashboard'
+
+  def self.role_visibility? = false
+end
+
 class DashboardTest < Additionals::TestCase
   def setup
     prepare_tests
@@ -311,6 +325,47 @@ class DashboardTest < Additionals::TestCase
     dashboard.project_id = 2
 
     assert dashboard.valid?
+  end
+
+  # A name is unique among the dashboards of its type, not among those of the welcome page
+  def test_dashboard_name_is_unique_within_its_type
+    new_dashboard = ->(name) { Dashboard.new name:, dashboard_type: DashboardContentFilterStub::TYPE_NAME, author_id: 2 }
+    new_dashboard.call('Filter dashboard').save!
+
+    assert_predicate new_dashboard.call(dashboards(:system_default_welcome).name), :valid?
+    assert_not_predicate new_dashboard.call('Filter dashboard'), :valid?
+  end
+
+  # A dashboard of a project collides with a project dashboard of all projects
+  def test_project_dashboard_name_is_unique_with_dashboards_of_all_projects
+    dashboard = Dashboard.new name: dashboards(:system_default_project).name, project_id: 1, author_id: 2,
+                              dashboard_type: DashboardContentProject::TYPE_NAME
+
+    assert_not_predicate dashboard, :valid?
+  end
+
+  def test_name_is_exposed_for_other_than_the_default_or_when_always_exposed
+    always = dashboards(:system_default_welcome).dup.tap { |dashboard| dashboard.always_expose = true }
+
+    assert_equal [false, true, true],
+                 [dashboards(:system_default_welcome), dashboards(:public_welcome), always].map(&:name_exposed?)
+  end
+
+  def test_sidebar_is_shown_as_set_unless_the_type_always_shows_it
+    always = Dashboard.new dashboard_type: DashboardContentSidebarStub::TYPE_NAME, enable_sidebar: false
+
+    assert_equal [false, true, true],
+                 [dashboards(:system_default_welcome), dashboards(:system_default_project), always].map(&:sidebar_shown?)
+  end
+
+  def test_visibility_by_roles_only_for_types_that_offer_it
+    with_roles = lambda do |type|
+      Dashboard.new name: 'Roles', dashboard_type: type, author_id: 1, visibility: Dashboard::VISIBILITY_ROLES,
+                    roles: [roles(:roles_001)]
+    end
+
+    assert_predicate with_roles.call(DashboardContentWelcome::TYPE_NAME), :valid?
+    assert_not_predicate with_roles.call(DashboardContentNoRolesStub::TYPE_NAME), :valid?
   end
 
   def test_dashboard_welcome_scope

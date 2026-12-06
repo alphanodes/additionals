@@ -30,6 +30,18 @@ class DashboardContent
       true
     end
 
+    # Whether the page of the type always shows its sidebar, e.g. with a menu
+    # of its own: dashboards of the type then have no sidebar option
+    def sidebar_always_shown?
+      false
+    end
+
+    # Whether dashboards of the type can be visible to roles: not for a page
+    # whose users roles do not restrict, e.g. one for admins only
+    def role_visibility?
+      true
+    end
+
     # Saved queries a block of the project can show, exactly of this class
     # (not e.g. a subclass of another plugin)
     def selectable_queries(klass, project)

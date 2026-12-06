@@ -60,6 +60,8 @@ class DashboardsController < ApplicationController
     @dashboard = Dashboard.new project: @project,
                                author: User.current
     @dashboard.dashboard_type = assign_dashboard_type
+    return render_403 unless dashboard_type_accessible?
+
     if params[:copy].present?
       @copy_from = Dashboard.visible.find_by id: params[:copy]
       # Security: Only allow copying from dashboards the user can edit
@@ -85,6 +87,8 @@ class DashboardsController < ApplicationController
     @dashboard = Dashboard.new author: User.current
     @dashboard.safe_attributes = params[:dashboard]
     @dashboard.dashboard_type = assign_dashboard_type
+    return render_403 unless dashboard_type_accessible?
+
     @dashboard.role_ids = params[:dashboard][:role_ids] if params[:dashboard].present?
 
     # Copy layout and settings from source dashboard if copying
@@ -148,7 +152,7 @@ class DashboardsController < ApplicationController
       @dashboard.destroy!
       flash[:notice] = flash_msg :delete
       respond_to do |format|
-        format.html { redirect_to @project.nil? ? home_path : project_path(@project) }
+        format.html { redirect_to dashboard_page_path(@project, @dashboard.dashboard_type) }
         format.api  { render_api_ok }
       end
     rescue ActiveRecord::RecordNotDestroyed
@@ -249,6 +253,13 @@ class DashboardsController < ApplicationController
 
   def require_layout_editable
     render_403 unless @dashboard.layout_editable?
+  end
+
+  # A type with a page of its own may be restricted to some users (e.g. admins).
+  # An unknown type is left to the validation of the dashboard.
+  def dashboard_type_accessible?
+    content_class = Dashboard.content_class_of @dashboard.dashboard_type
+    content_class.nil? || content_class.blocks_accessible?(User.current)
   end
 
   def assign_dashboard_type

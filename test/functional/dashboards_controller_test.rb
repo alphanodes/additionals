@@ -2,6 +2,30 @@
 
 require File.expand_path '../../test_helper', __FILE__
 
+# A dashboard type with a page of its own that no user may use. Dashboard
+# constantizes DashboardContent<name>, so the class lives at the top level.
+class DashboardContentForbiddenStub < DashboardContent
+  TYPE_NAME = 'ForbiddenStubDashboard'
+
+  def self.blocks_accessible?(_user) = false
+end
+
+# A dashboard type with a page of its own, here My page of Core
+class DashboardContentPageStub < DashboardContent
+  TYPE_NAME = 'PageStubDashboard'
+  ROUTE_HELPER = 'my_page_path'
+end
+
+# A dashboard type whose page always shows its sidebar, without visibility by roles
+class DashboardContentSidebarFormStub < DashboardContent
+  TYPE_NAME = 'SidebarFormStubDashboard'
+
+  class << self
+    def sidebar_always_shown? = true
+    def role_visibility? = false
+  end
+end
+
 class DashboardsControllerTest < Additionals::ControllerTest
   include CrudControllerBase
 
@@ -139,6 +163,58 @@ class DashboardsControllerTest < Additionals::ControllerTest
     assert_no_difference 'Dashboard.count' do
       post :create, params: { dashboard: { name: 'Unknown type', dashboard_type: 'DashboardContentWelcome' } }
     end
+  end
+
+  # A type restricted to some users (e.g. a page for admins) is not theirs to create
+  def test_new_with_a_type_the_user_may_not_use_is_forbidden
+    @request.session[:user_id] = @user.id
+
+    get :new, params: { dashboard_type: DashboardContentForbiddenStub::TYPE_NAME }
+
+    assert_response :forbidden
+  end
+
+  def test_create_with_a_type_the_user_may_not_use_is_forbidden
+    @request.session[:user_id] = @user.id
+
+    assert_no_difference 'Dashboard.count' do
+      post :create, params: { dashboard: { name: 'Forbidden', dashboard_type: DashboardContentForbiddenStub::TYPE_NAME } }
+    end
+    assert_response :forbidden
+  end
+
+  def test_new_offers_the_sidebar_option_only_where_it_applies
+    @request.session[:user_id] = 1
+
+    get :new, params: { dashboard_type: DashboardContentWelcome::TYPE_NAME }
+
+    assert_select 'input[name="dashboard[enable_sidebar]"]'
+
+    get :new, params: { dashboard_type: DashboardContentSidebarFormStub::TYPE_NAME }
+
+    assert_select 'input[name="dashboard[enable_sidebar]"]', count: 0
+  end
+
+  def test_new_offers_visibility_by_roles_only_where_it_applies
+    @request.session[:user_id] = 1
+
+    get :new, params: { dashboard_type: DashboardContentWelcome::TYPE_NAME }
+
+    assert_select 'input[name="dashboard[visibility]"][value="1"]'
+
+    get :new, params: { dashboard_type: DashboardContentSidebarFormStub::TYPE_NAME }
+
+    assert_select 'input[name="dashboard[visibility]"][value="1"]', count: 0
+    assert_select 'input[name="dashboard[role_ids][]"]', count: 0
+  end
+
+  def test_destroy_returns_to_the_page_of_the_dashboard_type
+    @request.session[:user_id] = 1
+    dashboard = Dashboard.create! name: 'Page', dashboard_type: DashboardContentPageStub::TYPE_NAME, author_id: 1,
+                                  visibility: Dashboard::VISIBILITY_PUBLIC
+    delete :destroy, params: { id: dashboard.id }
+
+    assert_redirected_to '/my/page'
   end
 
   def test_create_with_unknown_dashboard_type_shows_error

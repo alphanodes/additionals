@@ -81,18 +81,20 @@ module AdditionalsRoutesHelper
     end
   end
 
-  def dashboard_link_path(project, dashboard, **options)
-    options[:dashboard_id] = dashboard.id
+  def dashboard_link_path(project, dashboard, **)
+    dashboard_page_path(project, dashboard.dashboard_type, dashboard_id: dashboard.id, **)
+  end
 
-    case dashboard.dashboard_type
+  # The page that shows the dashboards of the type, the home page for project
+  # dashboards without a project
+  def dashboard_page_path(project, dashboard_type, **)
+    case dashboard_type
     when DashboardContentProject::TYPE_NAME
-      project_path project, **options
+      project ? project_path(project, **) : home_path(**)
     when DashboardContentWelcome::TYPE_NAME
-      home_path(**options)
+      home_path(**)
     else
-      dashboard_type_name = dashboard.dashboard_type[0..-10]
-      route_helper = "DashboardContent#{dashboard_type_name}::ROUTE_HELPER".constantize
-      send route_helper, **options
+      send("DashboardContent#{dashboard_type.delete_suffix 'Dashboard'}::ROUTE_HELPER".constantize, **)
     end
   end
 end

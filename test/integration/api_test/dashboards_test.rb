@@ -2,6 +2,13 @@
 
 require File.expand_path '../../../test_helper', __FILE__
 
+# A dashboard type whose page always shows its sidebar
+class DashboardContentApiSidebarStub < DashboardContent
+  TYPE_NAME = 'ApiSidebarStubDashboard'
+
+  def self.sidebar_always_shown? = true
+end
+
 module ApiTest
   # Dashboards for programs: the list with filters and the layout of one
   class DashboardsTest < Additionals::ApiTest
@@ -9,6 +16,14 @@ module ApiTest
       get "/dashboards/#{welcome_dashboard.id}.json", headers: credentials('jsmith')
 
       assert_not_includes response.body, 'Some example text in left text block'
+    end
+
+    test 'GET /dashboards/:id.json shows the sidebar of a type that always shows it' do
+      dashboard = Dashboard.create! name: 'Always sidebar', dashboard_type: DashboardContentApiSidebarStub::TYPE_NAME,
+                                    author_id: 1, visibility: Dashboard::VISIBILITY_PUBLIC, enable_sidebar: false
+      get "/dashboards/#{dashboard.id}.json", headers: credentials('admin')
+
+      assert response.parsed_body.dig('dashboard', 'enable_sidebar')
     end
 
     test 'GET /dashboards/:id.json lists the blocks of each group' do

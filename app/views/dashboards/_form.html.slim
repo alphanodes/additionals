@@ -36,23 +36,25 @@
             = radio_button 'dashboard', 'visibility', Dashboard::VISIBILITY_PUBLIC
             '
             = l :label_visibility_public
-          label.block
-            = radio_button 'dashboard', 'visibility', Dashboard::VISIBILITY_ROLES
-            '
-            = l :label_visibility_roles
-            ' :
-            - Role.givable.sorted.each do |role|
-              label.block.role-visibility
-                = check_box_tag 'dashboard[role_ids][]', role.id, @dashboard.role_ids.include?(role.id), id: nil
-                '
-                = role.name
-            = hidden_field_tag 'dashboard[role_ids][]', ''
+          - if @dashboard.role_visibility?
+            label.block
+              = radio_button 'dashboard', 'visibility', Dashboard::VISIBILITY_ROLES
+              '
+              = l :label_visibility_roles
+              ' :
+              - Role.givable.sorted.each do |role|
+                label.block.role-visibility
+                  = check_box_tag 'dashboard[role_ids][]', role.id, @dashboard.role_ids.include?(role.id), id: nil
+                  '
+                  = role.name
+              = hidden_field_tag 'dashboard[role_ids][]', ''
 
     .splitcontentright
       p
         = f.check_box :locked, label: :field_dashboard_locked
-      p
-        = f.check_box :enable_sidebar
+      - if @dashboard.sidebar_option?
+        p
+          = f.check_box :enable_sidebar
 
       - if User.current.allowed_to? :set_system_dashboards, @project, global: true
         p = f.check_box :system_default, disabled: !@dashboard.deletable?

@@ -384,6 +384,28 @@ class Dashboard < ApplicationRecord
     project.present? || !system_default_was
   end
 
+  # Whether pages show the name of the dashboard, e.g. in their title: always
+  # but for the default dashboard, unless it is to be shown anyway
+  def name_exposed?
+    always_expose? || !system_default?
+  end
+
+  # Whether the page of the dashboard shows the sidebar: as set, unless the
+  # type always shows it
+  def sidebar_shown?
+    !sidebar_option? || enable_sidebar?
+  end
+
+  # Whether the sidebar can be switched off for the dashboard
+  def sidebar_option?
+    !content_class&.sidebar_always_shown?
+  end
+
+  # Whether the dashboard can be visible to roles, see DashboardContent.role_visibility?
+  def role_visibility?
+    content_class.nil? || content_class.role_visibility?
+  end
+
   def to_s
     name
   end
@@ -553,19 +575,15 @@ class Dashboard < ApplicationRecord
 
   def validate_visibility
     errors.add :visibility, :must_be_for_everyone if system_default? && visibility != VISIBILITY_PUBLIC
+    errors.add :visibility, :inclusion if visibility == VISIBILITY_ROLES && !role_visibility?
   end
 
   def validate_name
     return if name.blank?
 
-    scope = self.class.visible.where(name:)
-    if dashboard_type == DashboardContentProject::TYPE_NAME
-      scope = scope.project_only
-      scope = scope.where(project_id:)
-      scope = scope.or scope.where(project_id: nil) if project_id.present?
-    else
-      scope = scope.welcome_only
-    end
+    scope = self.class.visible.where(name:, dashboard_type:)
+    # A project dashboard collides within its project and with those of all projects
+    scope = scope.where project_id: [project_id, nil].uniq if dashboard_type == DashboardContentProject::TYPE_NAME
 
     scope = scope.where.not id: id unless new_record?
     errors.add :name, :name_not_unique if scope.any?

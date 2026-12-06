@@ -64,16 +64,15 @@ module DashboardsHelper
     end
   end
 
-  def welcome_overview_name(dashboard = nil)
-    name = [l(:label_home)]
+  # Title of a page showing dashboards: its label, and for a dashboard with
+  # exposed name also the name, the label then leading back to the default
+  # dashboard of the page
+  def dashboard_page_title(label, dashboard, project = nil)
+    return label unless dashboard&.name_exposed?
 
-    if dashboard&.always_expose? || dashboard.present? && !dashboard.system_default?
-      default_dashboard = Dashboard.default DashboardContentWelcome::TYPE_NAME, nil, User.current, ''
-      name = [dashboard_link(default_dashboard, nil, name: l(:label_home))] if default_dashboard&.id != dashboard.id
-      name << dashboard.name
-    end
-
-    safe_join name, Additionals::LIST_SEPARATOR
+    default_dashboard = Dashboard.default dashboard.dashboard_type, project, User.current, ''
+    label = dashboard_link default_dashboard, project, name: label if default_dashboard && default_dashboard.id != dashboard.id
+    safe_join [label, dashboard.name], Additionals::LIST_SEPARATOR
   end
 
   def dashboard_css_classes(dashboard)
@@ -130,7 +129,7 @@ module DashboardsHelper
                            dashboards.select(&:public?),
                            project)]
 
-    out << dashboard_info(dashboard) if dashboard.always_expose? || !dashboard.system_default
+    out << dashboard_info(dashboard) if dashboard.name_exposed?
 
     safe_join out
   end

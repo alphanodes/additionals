@@ -432,11 +432,12 @@ module Additionals
     # A form built from the declared settings sends exactly those that apply.
     # Renders a dashboard with the blocks as admin: a welcome dashboard from a
     # test of WelcomeController, a project dashboard from one of
-    # ProjectsController with project. Every block of blocks must show a form.
-    def assert_dashboard_block_settings_declared(blocks, project: nil, layout_settings: {})
+    # ProjectsController with project, another type (e.g. of a plugin) with
+    # dashboard_type from a test of its controller. Every block of blocks must show a form.
+    def assert_dashboard_block_settings_declared(blocks, project: nil, layout_settings: {}, dashboard_type: nil)
       @request.session[:user_id] = 1
       User.current = User.find 1
-      type = project ? DashboardContentProject::TYPE_NAME : DashboardContentWelcome::TYPE_NAME
+      type = dashboard_type || (project ? DashboardContentProject::TYPE_NAME : DashboardContentWelcome::TYPE_NAME)
       dashboard = Dashboard.create! name: 'Block settings', dashboard_type: type, author: User.current,
                                     visibility: Dashboard::VISIBILITY_PUBLIC, layout: { 'left' => blocks }, layout_settings: layout_settings
       dashboard.content_project = project if project

@@ -20,12 +20,15 @@ function tooltipsAvailable() {
 }
 
 // A text shown in full gets no tooltip, it would only repeat it. A cut one
-// (too wide, or shortened after some lines) gets its whole text, checked when
-// the pointer comes as the room may change. An open tooltip took the title
-// until the pointer leaves.
-function titleCutText(element) {
+// gets its whole text, checked when the pointer comes as the room may change.
+// Cut means too wide; with lines, also shortened after some lines by CSS. Not
+// by default: padding lets e.g. a chosen entry of a select field stand out a
+// few pixels in height without hiding anything. An open tooltip took the
+// title until the pointer leaves.
+function titleCutText(element, { lines = false } = {}) {
   const text = element.firstElementChild || element;
-  const cut = [element, text].some((node) => node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight);
+  const overflows = (node) => node.scrollWidth > node.clientWidth || (lines && node.scrollHeight > node.clientHeight);
+  const cut = [element, text].some(overflows);
   if (!cut || element.title || element.hasAttribute('aria-describedby')) { return; }
 
   element.title = text.textContent.trim();
@@ -40,7 +43,7 @@ function titleCutText(element) {
 // also those of blocks loaded after the page
 document.addEventListener('mouseover', (event) => {
   const element = event.target instanceof Element && event.target.closest('[data-cut-title]');
-  if (element) { titleCutText(element); }
+  if (element) { titleCutText(element, { lines: true }); }
 });
 
 // Pending or finished loads of library assets, by URL

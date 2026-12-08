@@ -1299,6 +1299,15 @@ describe('AdditionalsSelectController', () => {
       expect([chosenElement(select, 'One').hasAttribute('title'), openTooltips()]).toEqual([false, []]);
     });
 
+    // Padding and the remove button let an entry stand out in height
+    it('gives an entry standing out in height only no tooltip', async () => {
+      const select = await renderMultiple();
+      Object.defineProperty(chosenElement(select, 'One').firstElementChild, 'scrollHeight', { value: 14 });
+      pointAt(select, 'One');
+
+      expect(chosenElement(select, 'One').hasAttribute('title')).toBe(false);
+    });
+
     it('shows the whole text of a cut entry in the tooltip', async () => {
       const select = await renderMultiple();
       cut(select, 'One');

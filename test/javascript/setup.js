@@ -19,18 +19,27 @@ if (typeof process !== 'undefined' && process.stderr) {
   };
 }
 
-// Mock AdditionalsHelpers (normally provided by additionals_stimulus.js)
+// A top-level function of a script, taken from its source without running
+// it: the scripts register document listeners, which their own tests would
+// register a second time when they load them. deps are the functions it calls.
+function scriptFunction(file, name, deps = {}) {
+  const source = readFileSync(resolve(__dirname, '../../assets/javascripts', file), 'utf-8');
+  const body = source.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}$`, 'm'))[0];
+  return new Function(...Object.keys(deps), `return ${body};`)(...Object.values(deps));
+}
+
+// Mock AdditionalsHelpers (normally provided by additionals_stimulus.js), its
+// tooltip helpers are the real ones
+const tooltipsAvailable = scriptFunction('additionals_stimulus.js', 'tooltipsAvailable');
 globalThis.AdditionalsHelpers = {
   csrfToken: () => 'test-csrf-token',
   fetchJSON: vi.fn(),
+  tooltipsAvailable,
+  titleCutText: scriptFunction('additionals_stimulus.js', 'titleCutText', { tooltipsAvailable }),
 };
 
-// escapeHtml of additionals.js, where it is global. Only the function is taken
-// from the file: running all of it would register its document listeners a
-// second time in additionals.test.js, which loads it as well.
-const additionalsScript = readFileSync(resolve(__dirname, '../../assets/javascripts/additionals.js'), 'utf-8');
-const escapeHtmlSource = additionalsScript.match(/^function escapeHtml\(value\) \{[\s\S]*?^\}$/m)[0];
-globalThis.escapeHtml = new Function(`return ${escapeHtmlSource}`)();
+// escapeHtml of additionals.js, where it is global
+globalThis.escapeHtml = scriptFunction('additionals.js', 'escapeHtml');
 
 // Same implementation as Redmine Core's sanitizeHTML (application-legacy.js), which
 // escapes &, < and > only - a stricter stand-in would hide missing quote escaping.

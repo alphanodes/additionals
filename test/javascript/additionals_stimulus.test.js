@@ -171,4 +171,50 @@ describe('additionals_stimulus.js', () => {
       expect(calls).toEqual(['removeData:changed']);
     });
   });
+
+  // A label marked with data-cut-title, shortened after two lines by CSS
+  describe('data-cut-title', () => {
+    let label;
+
+    beforeEach(() => {
+      document.body.innerHTML = '<div><span data-cut-title>Wiki pages (versions)</span></div>';
+      label = document.querySelector('span');
+    });
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    // jsdom has no layout: the text gets higher or wider than its room
+    const room = (property, value) => Object.defineProperty(label, property, { value, configurable: true });
+    const pointAt = () => label.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+
+    it('gives a text shown in full no tooltip, it would only repeat it', () => {
+      pointAt();
+
+      expect(label.hasAttribute('title')).toBe(false);
+    });
+
+    it('names the whole text of a text shortened in height', () => {
+      room('scrollHeight', 60);
+      pointAt();
+
+      expect(label.title).toBe('Wiki pages (versions)');
+    });
+
+    it('names the whole text of a text cut in width', () => {
+      room('scrollWidth', 300);
+      pointAt();
+
+      expect(label.title).toBe('Wiki pages (versions)');
+    });
+
+    it('keeps a title of its own', () => {
+      label.title = 'Explanation';
+      room('scrollHeight', 60);
+      pointAt();
+
+      expect(label.title).toBe('Explanation');
+    });
+  });
 });

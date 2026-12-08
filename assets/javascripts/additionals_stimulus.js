@@ -13,6 +13,36 @@ function reinitTooltipsAfterAsyncSwap() {
 document.addEventListener('remote-form:success', reinitTooltipsAfterAsyncSwap);
 document.addEventListener('render-async:load', reinitTooltipsAfterAsyncSwap);
 
+// Redmine gives elements with a title its jQuery UI tooltip, but only those on
+// the page when it loads (setupHoverTooltips of Core)
+function tooltipsAvailable() {
+  return typeof window.setupHoverTooltips === 'function' && Boolean(window.$?.fn?.tooltip);
+}
+
+// A text shown in full gets no tooltip, it would only repeat it. A cut one
+// (too wide, or shortened after some lines) gets its whole text, checked when
+// the pointer comes as the room may change. An open tooltip took the title
+// until the pointer leaves.
+function titleCutText(element) {
+  const text = element.firstElementChild || element;
+  const cut = [element, text].some((node) => node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight);
+  if (!cut || element.title || element.hasAttribute('aria-describedby')) { return; }
+
+  element.title = text.textContent.trim();
+  if (!tooltipsAvailable()) { return; }
+
+  window.setupHoverTooltips(element.parentElement);
+  // the pointer is on the element already, the tooltip would wait for the next
+  window.$(element).tooltip('open');
+}
+
+// Elements marked with data-cut-title, e.g. labels shortened after two lines,
+// also those of blocks loaded after the page
+document.addEventListener('mouseover', (event) => {
+  const element = event.target instanceof Element && event.target.closest('[data-cut-title]');
+  if (element) { titleCutText(element); }
+});
+
 // Pending or finished loads of library assets, by URL
 const additionalsAssetLoads = new Map();
 
@@ -45,6 +75,9 @@ function loadAdditionalsAsset({ type, url }) {
 }
 
 window.AdditionalsHelpers = {
+  tooltipsAvailable,
+  titleCutText,
+
   csrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
     return meta && meta.content;

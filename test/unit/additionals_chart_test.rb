@@ -51,6 +51,13 @@ class AdditionalsChartTest < Additionals::HelperTest
     assert_includes Nokogiri::HTML.fragment(html).at_css('.additionals-key-figure')['class'], 'key-figure-success'
   end
 
+  # A page may shorten the labels by CSS, a cut one shows in full on hover
+  def test_key_figures_mark_their_label_to_show_in_full_when_cut
+    html = render_key_figures [{ label: 'Wiki pages (versions)', value: '19,068' }]
+
+    assert Nokogiri::HTML.fragment(html).at_css('.key-figure-label[data-cut-title]')
+  end
+
   # A title explains a figure on hover, e.g. the days of a compared period
   def test_key_figures_show_their_title_on_hover
     html = render_key_figures [{ label: 'Done compared with the previous period', value: '5', title: '1/1/2025 - 1/31/2025' }]

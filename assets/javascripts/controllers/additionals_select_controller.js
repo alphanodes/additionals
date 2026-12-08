@@ -707,32 +707,10 @@ function destroyLibrary(select) {
   Array.from(select.options).forEach((option) => { option.selected = values.includes(option.value); });
 }
 
-// Redmine gives elements with a title its jQuery UI tooltip, but only those on
-// the page when it loads (setupHoverTooltips of Core)
-function tooltipsAvailable() {
-  return typeof window.setupHoverTooltips === 'function' && Boolean(window.$?.fn?.tooltip);
-}
-
-// A chosen entry shows its text, a tooltip would only repeat it. A cut one
-// gets its whole text, checked when the pointer comes as the width of the
-// field may change. An open tooltip took the title until the pointer leaves.
-function titleCutEntry(item) {
-  const text = item.firstElementChild || item;
-  const cut = [item, text].some((element) => element.scrollWidth > element.clientWidth);
-  if (!cut || item.title || item.hasAttribute('aria-describedby')) { return; }
-
-  item.title = text.textContent.trim();
-  if (!tooltipsAvailable()) { return; }
-
-  window.setupHoverTooltips(item.parentElement);
-  // the pointer is on the entry already, the tooltip would wait for the next
-  window.$(item).tooltip('open');
-}
-
 // jQuery UI hides a tooltip on mouseleave only, which a removed entry never
 // fires - its tooltip would stay on screen for good
 function closeTooltip(item) {
-  if (item && tooltipsAvailable() && window.$(item).tooltip('instance')) { window.$(item).tooltip('close'); }
+  if (item && AdditionalsHelpers.tooltipsAvailable() && window.$(item).tooltip('instance')) { window.$(item).tooltip('close'); }
 }
 
 // The options of an added or removed node: itself or those of its group
@@ -861,7 +839,7 @@ class AdditionalsSelectController extends Controller {
     const { instance } = this;
     instance.control.addEventListener('mouseover', (event) => {
       const item = event.target.closest('[data-value]');
-      if (item?.parentElement === instance.control) { titleCutEntry(item); }
+      if (item?.parentElement === instance.control) { AdditionalsHelpers.titleCutText(item); }
     });
     instance.on('item_remove', (value, item) => closeTooltip(item));
     instance.hook('before', 'updateOption', (value) => closeTooltip(instance.getItem(value)));

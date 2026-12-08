@@ -570,9 +570,14 @@ div.additionals-projects li.project.odd {
   font-size: var(--a-font-size-sm);
 }
 
+/* A word wider than the figure breaks, hyphenated where the language of the
+   page allows it, instead of running over the border. Not shortened: labels
+   may name a version or a period that has to stay readable. */
 .key-figure-label {
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .key-figure-value {

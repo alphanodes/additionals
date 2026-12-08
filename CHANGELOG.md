@@ -6,6 +6,7 @@
 - The project and time entry lists of the REST API load the enabled modules of their projects at once
 - The dashboard API offers no `api_dashboard_show` hook anymore, API extensions take its place
 - Custom fields with full text formatting in plugin forms follow the wiki toolbar of Redmine 7.1
+- With Redmine 7.1, notes and changes of plugin entries keep making their author and assignee watchers like issues
 - Texts with quotes or apostrophes, for example French translations, no longer show as `&#39;` or `&quot;` in Slim views that plugins insert into Redmine pages
 - Dashboards: names are unique per dashboard type and project, deleting a dashboard returns to its page
 - Security: dashboards of a type restricted to some users (e.g. administrators) can only be created by them

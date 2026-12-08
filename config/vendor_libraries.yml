@@ -1,15 +1,15 @@
 ---
 chartjs:
   package: chart.js
-  version: 4.6.2
+  version: 4.6.3
   title: Chart.js
   files:
   - source: dist/chart.umd.js
     target: assets/javascripts/vendor/chart.umd.js
-    sha256: 6dfb08548aaa3dd2792d8614d087f2f9c69be841b2e21127ccf400f9c66e9619
+    sha256: 7d1d695f6f0837c5e13dbda1b4935096bd75dd5de766104b0585a41dce46a67b
   - source: dist/chart.umd.js.map
     target: assets/javascripts/vendor/chart.umd.js.map
-    sha256: 6fba6e28f81d05483430c26cbfdb26b33fd50049dc3399c99be0372fa32013b4
+    sha256: eef25362673192bde6c6edcf3a3387d35a063fbade3025b252ceb35775ee4888
 chartjs_annotation:
   package: chartjs-plugin-annotation
   version: 3.1.0
@@ -36,12 +36,12 @@ chartjs_matrix:
     sha256: 2e17b70de6f0c0b270eb950a21641f80f74d5aa78326f0dafa09668aa8995d0c
 chartjs_sankey:
   package: chartjs-chart-sankey
-  version: 0.24.1
+  version: 0.25.0
   title: Chart.js chart sankey
   files:
   - source: dist/chartjs-chart-sankey.min.js
     target: assets/javascripts/vendor/chartjs-chart-sankey.min.js
-    sha256: f83a784803e99f2972665b337e4ea215311a1f403414faa79de4e4ec08e45bf6
+    sha256: d72e557282bd40d2a4a2d7bc9b3668e4ddbff4c638c058afe1a4071eeb933388
 chartjs_treemap:
   package: chartjs-chart-treemap
   version: 5.0.2

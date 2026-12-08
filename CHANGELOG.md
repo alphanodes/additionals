@@ -9,6 +9,7 @@
 - Texts with quotes or apostrophes, for example French translations, no longer show as `&#39;` or `&quot;` in Slim views that plugins insert into Redmine pages
 - Dashboards: names are unique per dashboard type and project, deleting a dashboard returns to its page
 - Security: dashboards of a type restricted to some users (e.g. administrators) can only be created by them
+- Chart.js 4.6.3, Chart.js sankey 0.25.0
 
 ## 4.7.0
 

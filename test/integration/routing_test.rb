@@ -8,6 +8,14 @@ class RoutingTest < Redmine::RoutingTest
     should_route 'PATCH /issues/1/assign_to_me' => 'additionals_assign_to_me#update', issue_id: '1'
   end
 
+  def test_extended_settings
+    should_route 'GET /admin/extended_settings' => 'additionals_settings#index'
+    should_route 'GET /admin/extended_settings/additionals/wiki' => 'additionals_settings#show',
+                 plugin_id: 'additionals', id: 'wiki'
+    should_route 'PATCH /admin/extended_settings/additionals/wiki' => 'additionals_settings#update',
+                 plugin_id: 'additionals', id: 'wiki'
+  end
+
   def test_issue_change_status
     should_route 'PUT /issues/1/change_status' => 'additionals_change_status#update', issue_id: '1'
     should_route 'PATCH /issues/1/change_status' => 'additionals_change_status#update', issue_id: '1'

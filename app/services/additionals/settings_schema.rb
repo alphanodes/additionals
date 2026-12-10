@@ -15,14 +15,18 @@ module Additionals
   #   schema.describe  # plain hashes for programmatic clients
   #
   # Options of a setting:
-  # - type: string, text, integer, float, boolean, date, enum or list. A date
-  #   is stored as the date fields send it (2022-06-04) and reads as Date
+  # - type: string, text, integer, float, boolean, date, enum, list or hash. A
+  #   date is stored as the date fields send it (2022-06-04) and reads as Date.
+  #   A hash is a structure of a form, e.g. the default columns of a list
+  #   ({ 'column_names' => [...] }); its lists drop blank entries.
   # - label, info: locale key, text or lambda. An info marked as HTML safe
   #   (e.g. with a link) is described as text, unless for a form
   # - placeholder: shown in an empty field of a form, e.g. what the block shows
   #   without the setting; locale key, text or lambda
   # - values: allowed values, plain or [label, value], for enum and list. A
-  #   given unique label is stored as its value
+  #   given unique label is stored as its value. An enum with '' among its
+  #   values keeps blank as a value of its own (e.g. a menu entry hidden),
+  #   else blank means the default.
   # - offered: the allowed values a form offers for the other values, e.g.
   #   only some display types for a timeline. Other allowed values stay valid,
   #   whoever reads them falls back.
@@ -45,6 +49,8 @@ module Additionals
   #   value and ignores a given one, e.g. columns of a list with another query.
   #   A secret keeps a given value, it is always entered anew: a token of a
   #   service is not sent to another url.
+  # - topic: the topic the setting belongs to, e.g. to group or find it among
+  #   the settings of all plugins (see Additionals::SettingsTiles::TOPICS)
   #
   # Values, labels and rules can be lambdas, they get the schema to read the
   # other values (schema[:key]) and the context (schema.context).
@@ -59,10 +65,10 @@ module Additionals
   class SettingsSchema
     include Redmine::I18n
 
-    TYPES = %i[string text integer float boolean date enum list].freeze
+    TYPES = %i[string text integer float boolean date enum list hash].freeze
     LABELED_TYPES = %i[enum list].freeze
     OPTIONS = %i[type label info placeholder values offered default required min max if applies shown_with reset_by
-                 field wide secret].freeze
+                 field wide secret topic].freeze
     # Options of a setting an object can answer with a method named after the
     # setting, see with_rule_methods
     RULE_METHODS = { if: '%s_available?', applies: '%s_applies?', values: '%s_values', offered: '%s_offered',
@@ -123,7 +129,8 @@ module Additionals
       return if definition.nil?
 
       value = @values[key]
-      return default_for definition if value.blank? || !readable_number?(definition, value) || !readable_date?(definition, value)
+      return default_for definition if blank_default?(definition, value) || !readable_number?(definition, value) ||
+                                       !readable_date?(definition, value)
 
       typed_value definition[:type], value
     end
@@ -137,6 +144,20 @@ module Additionals
     # Values to store: declared, available settings only
     def settings
       @values.slice(*available_keys)
+    end
+
+    # Given values of available settings typed for storing: a store that keeps
+    # types gets true instead of "1" and 5 instead of "5". Blank is nil, the
+    # default applies; a list emptied in a form stays an empty choice.
+    def typed_settings
+      (@given_keys & available_keys).index_with do |key|
+        type = @definitions[key][:type]
+        value = @values[key]
+        next value if type == :list
+        next if blank_default? @definitions[key], value
+
+        type == :date ? value : typed_value(type, value)
+      end
     end
 
     # Settings that exist in the context
@@ -199,7 +220,7 @@ module Additionals
 
         type = @definitions[key][:type]
         # A program may send anything, a single value must not be a structure
-        if type != :list && (value.is_a?(Hash) || value.is_a?(Array))
+        if structure_mismatch? type, value
           @invalid[key] = :invalid if check
           next
         end
@@ -228,6 +249,38 @@ module Additionals
       when :list
         list = value.is_a?(String) ? value.split(',') : Array(value)
         list.map { |entry| entry.to_s.strip }.compact_blank
+      when :hash
+        cast_hash value
+      end
+    end
+
+    # Blank means the default, unless blank is an allowed value of an enum; no
+    # value at all is always the default
+    def blank_default?(definition, value)
+      return true if value.nil?
+      return false if value.present?
+
+      definition[:type] != :enum || Array(allowed_values(definition)).exclude?('')
+    end
+
+    def structure_mismatch?(type, value)
+      case type
+      when :list then value.is_a?(Hash)
+      when :hash then !value.is_a?(Hash)
+      else value.is_a?(Hash) || value.is_a?(Array)
+      end
+    end
+
+    # String keys at every level, lists without blank entries (forms send a
+    # blank entry before the chosen ones, so that none can be chosen)
+    def cast_hash(value)
+      value.to_h.to_h do |key, entry|
+        entry = case entry
+                when Hash then cast_hash entry
+                when Array then entry.map(&:to_s).compact_blank
+                else entry
+                end
+        [key.to_s, entry]
       end
     end
 
@@ -406,6 +459,7 @@ module Additionals
         shown_with: definition[:shown_with],
         reset_by: definition[:reset_by],
         secret: definition[:secret] ? true : nil,
+        topic: definition[:topic],
         value: @values.key?(key) && !definition[:secret] ? self[key] : nil }.compact
     end
 

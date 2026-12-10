@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
 module AdditionalsSettingsHelper
+  # A tile of the page of extended settings: its icon and label, and a small
+  # icon with the name of the plugin that provides it as tooltip
+  def extended_settings_tile(tile)
+    plugin_name = Redmine::Plugin.registered_plugins[tile.plugin.to_sym]&.name || tile.plugin
+    content = safe_join [tag.span(sprite_icon(tile.icon || 'settings', plugin: tile.icon_plugin), class: 'additionals-tile-icon'),
+                         tag.span(Additionals::SettingsTiles.label(tile), class: 'additionals-tile-label'),
+                         tag.span(sprite_icon('plugins'), class: 'additionals-tile-plugin',
+                                                          title: l(:label_settings_tile_plugin, plugin: plugin_name))]
+    link_to content, extended_setting_path(tile.plugin, tile.key), class: 'additionals-tile'
+  end
+
   def additionals_settings_checkbox(name, **options)
     active_value = options.delete(:active_value).presence || @settings.present? && @settings[name]
     tag_name = options.delete(:tag_name).presence || "settings[#{name}]"

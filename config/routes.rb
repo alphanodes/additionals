@@ -45,6 +45,12 @@ Rails.application.routes.draw do
 
   resource :additionals_macros, only: :show, path: '/help/macros'
 
+  scope 'admin' do
+    get 'extended_settings', to: 'additionals_settings#index', as: 'extended_settings'
+    get 'extended_settings/:plugin_id/:id', to: 'additionals_settings#show', as: 'extended_setting'
+    patch 'extended_settings/:plugin_id/:id', to: 'additionals_settings#update'
+  end
+
   resources :auto_completes, only: [] do
     collection do
       get :issue_assignee

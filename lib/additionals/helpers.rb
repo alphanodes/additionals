@@ -73,6 +73,18 @@ module Additionals
               class: 'icon-only icon-list'
     end
 
+    # Heading of a page within the extended settings as Redmine heads a wiki
+    # page: the way back (Administration » Extended settings » tile) as small
+    # breadcrumb above, the title of the page as heading
+    def extended_settings_title(plugin = nil, key = nil, *titles)
+      tile = Additionals::SettingsTiles.find plugin, key if plugin
+      parts = [[l(:label_administration), admin_path], [l(:label_extended_settings), extended_settings_path]]
+      parts << [Additionals::SettingsTiles.label(tile), extended_setting_path(tile.plugin, tile.key)] if tile
+      parts.concat titles.zip
+      title, = parts.pop
+      safe_join [breadcrumb(parts.map { |name, url| link_to name, url }), tag.h2(title)]
+    end
+
     def render_breadcrumb(items)
       cnt = items.length
       titles = items.each_with_index.map do |item, index|

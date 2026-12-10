@@ -533,6 +533,63 @@ class SettingsSchemaTest < Additionals::TestCase
     assert_equal [IssueStatus.first.id.to_s], query.options_schema[:statuses]
   end
 
+  def test_typed_settings_keep_their_types
+    definitions = { on: { type: :boolean }, off: { type: :boolean }, count: { type: :integer },
+                    rate: { type: :float }, ids: { type: :list }, name: { type: :string }, day: { type: :date } }
+    values = { on: '1', off: '0', count: '5', rate: '1.5', ids: %w[1 2], name: 'a', day: '2026-12-10' }
+
+    assert_equal({ on: true, off: false, count: 5, rate: 1.5, ids: %w[1 2], name: 'a', day: '2026-12-10' },
+                 schema_for(definitions, values).typed_settings)
+  end
+
+  def test_typed_settings_give_blank_values_as_nil
+    definitions = { count: { type: :integer, default: 10 }, name: { type: :string } }
+
+    assert_equal({ count: nil, name: nil }, schema_for(definitions, count: '', name: ' ').typed_settings)
+  end
+
+  def test_typed_settings_keep_an_emptied_list
+    assert_equal({ ids: [] }, schema_for({ ids: { type: :list, default: %w[1] } }, ids: ['']).typed_settings)
+  end
+
+  def test_typed_settings_only_of_given_available_settings
+    definitions = { given: { type: :string }, missing: { type: :string }, hidden: { type: :string, if: false } }
+
+    assert_equal({ given: 'a' }, schema_for(definitions, given: 'a', hidden: 'b', unknown: 'c').typed_settings)
+  end
+
+  def test_blank_is_a_value_of_an_enum_that_allows_it
+    definitions = { menu: { type: :enum, values: ['', 'top', 'app'], default: 'top' },
+                    scale: { type: :enum, values: %w[day week], default: 'week' } }
+    schema = schema_for definitions, menu: '', scale: ''
+
+    assert_equal ['', 'week'], [schema[:menu], schema[:scale]]
+    assert_equal({ menu: '', scale: nil }, schema.typed_settings)
+  end
+
+  def test_enum_that_allows_blank_without_a_value_has_its_default
+    assert_equal 'top', schema_for({ menu: { type: :enum, values: ['', 'top'], default: 'top' } }, {})[:menu]
+  end
+
+  def test_hash_keeps_its_structure_without_blank_list_entries
+    schema = schema_for({ defaults: { type: :hash } }, defaults: { column_names: ['', 'subject', 'status'], sort: 'id' })
+
+    assert_predicate schema, :valid?
+    assert_equal({ defaults: { 'column_names' => %w[subject status], 'sort' => 'id' } }, schema.typed_settings)
+  end
+
+  def test_hash_and_list_refuse_the_other_structure
+    definitions = { defaults: { type: :hash }, ids: { type: :list } }
+
+    assert_equal %i[defaults ids], schema_for(definitions, defaults: %w[a], ids: { a: '1' }).errors.each_key.to_a
+  end
+
+  def test_describe_topic
+    definitions = { name: { type: :string, topic: :issues } }
+
+    assert_equal :issues, schema_for(definitions, {}).describe.first[:topic]
+  end
+
   private
 
   def schema_for(definitions, values)

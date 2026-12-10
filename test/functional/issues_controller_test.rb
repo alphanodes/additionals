@@ -153,7 +153,8 @@ class IssuesControllerTest < Additionals::ControllerTest
   end
 
   test 'show forbidden status in issue sidebar with permission issue_timelog_never_required' do
-    manager_role = roles :roles_002
+    # user 2 is manager in project 1
+    manager_role = roles :roles_001
     manager_role.add_permission! :issue_timelog_never_required
 
     with_plugin_settings 'additionals', issue_change_status_in_sidebar: 1,

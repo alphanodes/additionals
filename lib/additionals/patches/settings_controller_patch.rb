@@ -32,6 +32,10 @@ module Additionals
         # an ordinary hash carrying every key twice, where a lookup by symbol finds the
         # empty default instead of the stored value.
         def plugin
+          # A plugin with extended settings is set up there, its plugin
+          # settings of Redmine are no longer read
+          return redirect_to extended_settings_path if Additionals::ExtendedSettings.used_by? params[:id]
+
           super
 
           return if performed? || @settings.blank?

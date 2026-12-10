@@ -1,0 +1,15 @@
+- content_for :header_tags do
+  = stylesheet_link_tag 'additionals-tiles', plugin: 'additionals'
+
+= extended_settings_title
+
+- if @tiles.empty?
+  p.nodata = l :label_no_data
+- @tiles.each do |topic, tiles|
+  section.additionals-tiles-group
+    h3 = Additionals::SettingsTiles.topic_label topic
+    .additionals-tiles
+      - tiles.each do |tile|
+        = extended_settings_tile tile
+
+- html_title l(:label_extended_settings)

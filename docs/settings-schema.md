@@ -16,10 +16,10 @@ DEFINITIONS = {
 
 | Option | Description |
 | ------ | ----------- |
-| `type` | `string`, `text`, `integer`, `float`, `boolean`, `date`, `enum` or `list`; a `date` is stored as the date fields send it (2022-06-04) and reads as `Date` |
+| `type` | `string`, `text`, `integer`, `float`, `boolean`, `date`, `enum`, `list` or `hash`; a `date` is stored as the date fields send it (2022-06-04) and reads as `Date`; a `hash` is a structure of a form (e.g. the default columns of a list), its lists drop blank entries |
 | `label`, `info` | Locale key, text or lambda; use the keys of the settings form |
 | `placeholder` | Shown in an empty field of a form, e.g. what is used without the setting; locale key, text or lambda |
-| `values` | Allowed values of `enum` and `list`, plain or `[label, value]` |
+| `values` | Allowed values of `enum` and `list`, plain or `[label, value]`; with `''` among the values of an `enum`, blank is a value of its own instead of the default |
 | `offered` | The allowed values a form offers for the other values; others stay valid and fall back where they are read |
 | `default` | Value read for a missing or blank setting, not stored; a boolean without one reads as `false` |
 | `required` | Blank is an error (only while the setting applies); with a `default` only a value given blank, a missing one reads the default |
@@ -31,6 +31,7 @@ DEFINITIONS = {
 | `field` | Partial of its field in a form built from the settings (dashboard blocks), for a setting the fields of the types cannot show |
 | `wide` | The field has the width of the form, with labels of its own |
 | `secret` | A token, key or password: `describe` leaves out its value, a form built from the settings never fills it in |
+| `topic` | The topic the setting belongs to, see [Extended Settings](extended-settings.md) |
 
 Dashboard blocks declare these rules as methods instead of lambdas (see [Settings](dashboards.md#settings)). Lambdas get the schema: `schema[:key]` reads another setting (typed, with its default), `schema.context` the context it was built with.
 
@@ -45,6 +46,7 @@ schema.settings      # values to store, declared keys only
 schema.ignored_keys  # => [:chart], unknown keys a program sent
 schema[:max_entries] # => 10, typed and with its default
 schema.values        # => given and stored values as stored, e.g. to build an object that knows the rules
+schema.typed_settings # => { max_entries: 10, on: true }, given values typed for a store that keeps types (extended settings)
 schema.describe      # => [{ key: :url, type: :string, label: 'URL', required: true, applies: true }, ...]
 ```
 

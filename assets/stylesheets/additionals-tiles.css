@@ -1,0 +1,54 @@
+/* Tiles of the page of extended settings: icon, label and the icon of the
+   plugin that provides the tile in one row */
+.additionals-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.additionals-tiles-group h3 {
+  margin: 16px 0 6px;
+  font-size: var(--a-font-size-md);
+  font-weight: normal;
+  color: var(--a-color-text-muted);
+}
+
+a.additionals-tile {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 4px;
+  background-color: var(--a-color-white);
+  color: var(--a-color-default);
+}
+
+a.additionals-tile:hover,
+a.additionals-tile:focus-visible {
+  border-color: var(--oc-blue-4);
+  background-color: var(--oc-blue-0);
+  text-decoration: none;
+}
+
+.additionals-tile-icon {
+  line-height: 1;
+}
+
+.additionals-tile-icon svg.icon-svg {
+  stroke: var(--oc-blue-7);
+}
+
+.additionals-tile-label {
+  font-weight: bold;
+}
+
+.additionals-tile-plugin {
+  line-height: 1;
+}
+
+.additionals-tile-plugin svg.icon-svg {
+  stroke: var(--a-color-text-muted);
+}

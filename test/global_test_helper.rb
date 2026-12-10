@@ -237,7 +237,10 @@ module Additionals
       restore_plugin_settings plugin
     end
 
+    # A plugin with extended settings reads its declared settings from
+    # AdditionalsSetting, they are changed there; the others as before
     def change_plugin_settings(plugin, settings)
+      settings = change_extended_settings plugin, settings
       instance_variable_set :"@saved_#{plugin}_settings", Setting.send(:"plugin_#{plugin}").dup
       new_settings = Setting.send(:"plugin_#{plugin}").dup
       settings.each do |key, value|
@@ -248,12 +251,27 @@ module Additionals
     end
 
     def restore_plugin_settings(plugin)
+      extended = instance_variable_get :"@saved_extended_#{plugin}_settings"
+      AdditionalsSetting.write plugin, extended if extended.present?
       settings = instance_variable_get :"@saved_#{plugin}_settings"
       if settings
         Setting.send :"plugin_#{plugin}=", settings
       else
         Rails.logger.warn "warning: restore_plugin_settings could not restore settings for #{plugin}"
       end
+    end
+
+    # Writes the declared settings of a plugin with extended settings, returns
+    # the others
+    def change_extended_settings(plugin, settings)
+      return settings unless Additionals::ExtendedSettings.used_by? plugin
+
+      definitions = Additionals::SettingsTiles.definitions plugin
+      declared = settings.to_h.symbolize_keys.slice(*definitions.keys)
+      stored = AdditionalsSetting.values plugin
+      instance_variable_set(:"@saved_extended_#{plugin}_settings", declared.keys.index_with { |key| stored[key] })
+      AdditionalsSetting.write plugin, Additionals::SettingsSchema.new(definitions, declared).typed_settings
+      settings.to_h.symbolize_keys.except(*definitions.keys)
     end
 
     # Offers the user scope on user fields of the given customized classes for
@@ -541,6 +559,24 @@ module Additionals
     # Return the columns that are displayed in the list
     def columns_in_projects_list
       css_select('table.projects thead th').map(&:text)
+    end
+
+    # For a functional test of AdditionalsSettingsController (admin logged in):
+    # every field a tile of the plugin renders is declared in the settings of
+    # the tile. Saving a tile ignores an undeclared field, without a hint.
+    def assert_settings_tiles_declare_their_fields(plugin)
+      tiles = Additionals::SettingsTiles.all.select { |tile| tile.plugin == plugin.to_s && tile.form? }
+
+      assert_predicate tiles, :any?, "#{plugin} has no tile with settings"
+
+      tiles.each do |tile|
+        get :show, params: { plugin_id: tile.plugin, id: tile.key }
+
+        assert_response :success
+        names = css_select('#content form [name^="settings["]').map { |field| field['name'][/\Asettings\[([^\]]+)\]/, 1] }
+
+        assert_empty names.uniq - tile.settings.keys.map(&:to_s), "undeclared fields of tile #{tile.key}"
+      end
     end
 
     # matching: counts only the queries matching this pattern, e.g. /additional_taggings/

@@ -80,7 +80,7 @@ class LocaleKeyUsageTest < Additionals::TestCase
   def test_used_locale_keys_name_the_files_relative_to_the_plugin
     used = usage.used_locale_keys additionals_directory
 
-    assert_includes used['label_additionals'], 'init.rb'
+    assert_includes used['label_extended_settings'], 'init.rb'
   end
 
   def test_locale_keys_include_intermediate_nodes_and_activerecord_bare_names

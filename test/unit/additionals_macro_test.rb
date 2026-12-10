@@ -35,6 +35,15 @@ class AdditionalsMacroTest < Additionals::TestCase
     assert_equal %w[child_pages collapse], available_macros
   end
 
+  # The filter may be a setting, shared by all its readers
+  def test_with_filter_leaves_the_filter_unchanged
+    filtered = %w[child_pages].freeze
+
+    AdditionalsMacro.macros filtered: filtered
+
+    assert_equal %w[child_pages], filtered
+  end
+
   def test_with_filter_all
     available_macros = AdditionalsMacro.macros filtered: @all_macros, only_names: true
 

@@ -10,11 +10,8 @@ class AdditionalsMacro
       # needs to run every request (for each user once)
       permissions = build_permissions(controller_only:)
 
-      if filtered.present?
-        filtered << 'hello_world'
-      else
-        filtered = ['hello_world']
-      end
+      # A new list: filtered may be a setting, shared by all readers
+      filtered = Array(filtered) + ['hello_world']
 
       all.each do |macro, macro_options|
         next if filtered.include? macro.to_s

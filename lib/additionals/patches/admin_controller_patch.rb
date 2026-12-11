@@ -14,6 +14,8 @@ module Additionals
         # AdditionalsQueriesHelper (e.g. link_to_nonzero) — make them
         # available here so the column renderers do not crash.
         helper :additionals_queries
+        # The list of plugins links plugins with extended settings to their tiles
+        helper :additionals_settings
 
         prepend InstanceOverwriteMethods
       end

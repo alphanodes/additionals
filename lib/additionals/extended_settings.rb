@@ -9,17 +9,37 @@ module Additionals
   #   include RedminePluginKit::PluginBase
   #   extend Additionals::ExtendedSettings
   #
-  # A setting no tile declares (e.g. a mark set by a migration) is read from
-  # the plugin settings of Redmine as before.
+  # A value no tile declares (e.g. a mark set by a migration, the time of a
+  # run) is an internal value: the plugin writes it with write_setting, it is
+  # read the same way, without default. The plugin registers no plugin
+  # settings with Redmine.
   module ExtendedSettings
     def setting(name)
-      return super unless Additionals::SettingsTiles.definitions(plugin_id).key? name.to_sym
-
       AdditionalsSetting.value plugin_id, name
     end
 
     def setting?(name)
       RedminePluginKit.true? setting(name)
+    end
+
+    # Writes a setting, a declared one typed as its tile declares it, else as
+    # internal value. redmine_plugin_kit writes plugin settings this way, e.g.
+    # rake redmine_plugin_kit:setting_set name=<plugin> setting=... value=...
+    def write_setting(name, value)
+      name = name.to_sym
+      definitions = SettingsTiles.definitions plugin_id
+      if definitions.key? name
+        schema = Additionals::SettingsSchema.new definitions.slice(name), { name => value }
+        raise ArgumentError, schema.full_messages.join(', ') unless schema.valid?
+
+        value = schema.typed_settings[name]
+      end
+      AdditionalsSetting.write plugin_id, { name => value }, user: nil
+    end
+
+    # Reads a setting for redmine_plugin_kit (rake redmine_plugin_kit:setting_get)
+    def read_setting(name)
+      setting name
     end
 
     # Whether the plugin with this id reads extended settings

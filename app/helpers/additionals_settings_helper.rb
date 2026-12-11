@@ -1,15 +1,66 @@
 # frozen_string_literal: true
 
 module AdditionalsSettingsHelper
+  # The configuration of a plugin in the list of plugins: one with extended
+  # settings leads to its tiles, any other to its settings of Redmine
+  def plugin_settings_path(plugin, *)
+    return extended_settings_path plugin: plugin.to_param if Additionals::ExtendedSettings.used_by? plugin.to_param
+
+    super
+  end
+
   # A tile of the page of extended settings: its icon and label, and a small
   # icon with the name of the plugin that provides it as tooltip
   def extended_settings_tile(tile)
-    plugin_name = Redmine::Plugin.registered_plugins[tile.plugin.to_sym]&.name || tile.plugin
     content = safe_join [tag.span(sprite_icon(tile.icon || 'settings', plugin: tile.icon_plugin), class: 'additionals-tile-icon'),
-                         tag.span(Additionals::SettingsTiles.label(tile), class: 'additionals-tile-label'),
+                         tag.span(SettingsTiles.label(tile), class: 'additionals-tile-label'),
                          tag.span(sprite_icon('plugins'), class: 'additionals-tile-plugin',
-                                                          title: l(:label_settings_tile_plugin, plugin: plugin_name))]
-    link_to content, extended_setting_path(tile.plugin, tile.key), class: 'additionals-tile'
+                                                          title: l(:label_settings_tile_plugin,
+                                                                   plugin: extended_settings_plugin_name(tile.plugin)))]
+    link_to content, tile.url || extended_setting_path(tile.plugin, tile.key),
+            class: ['additionals-tile', ('additionals-tile-default' if tile.on_defaults?)]
+  end
+
+  # The fields of a tile form. A multiple select left empty sends nothing: a
+  # list is sent empty first, the chosen values follow. A structure whose
+  # fields were all removed (e.g. rows of a table) is sent with a mark only.
+  # Both only for fields the partial renders: one it leaves out (e.g. shown
+  # on a condition) is not sent and keeps its value.
+  def extended_settings_fields(tile, fields)
+    marks = tile.list_keys.filter_map do |key|
+      hidden_field_tag "settings[#{key}][]", '', id: nil if fields.include? "settings[#{key}][]"
+    end
+    tile.hash_keys.each do |key|
+      next unless fields.include? "settings[#{key}]["
+
+      marks << hidden_field_tag("settings[#{key}][#{Additionals::SettingsSchema::FORM_HASH_MARK}]", '', id: nil)
+    end
+    safe_join [*marks, tag.div(fields, class: 'box tabular settings')]
+  end
+
+  # The plugins with tiles by name for the filter, all of them first
+  def extended_settings_plugin_options(plugins, selected)
+    options = plugins.map { |plugin| [extended_settings_plugin_name(plugin), plugin] }
+                     .sort_by! { |name, _plugin| name.downcase }
+    options_for_select [[l(:label_all), '']] + options, selected
+  end
+
+  # The plugin of a tile, leading to the overview with its tiles only
+  def extended_settings_plugin_link(plugin)
+    link_to sprite_icon('plugins', l(:label_settings_tile_plugin, plugin: extended_settings_plugin_name(plugin))),
+            extended_settings_path(plugin:),
+            class: 'icon additionals-tile-plugin-link'
+  end
+
+  # The heading of the overview filtered by topic or plugin, nil without filter
+  def extended_settings_filter_title
+    topic = SettingsTiles.topic_label @topic if @topic
+    plugin = extended_settings_plugin_name @plugin if @plugin
+    topic && plugin ? "#{topic} (#{plugin})" : topic || plugin
+  end
+
+  def extended_settings_plugin_name(plugin)
+    Redmine::Plugin.registered_plugins[plugin.to_sym]&.name || plugin
   end
 
   def additionals_settings_checkbox(name, **options)

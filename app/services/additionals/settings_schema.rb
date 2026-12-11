@@ -24,9 +24,13 @@ module Additionals
   # - placeholder: shown in an empty field of a form, e.g. what the block shows
   #   without the setting; locale key, text or lambda
   # - values: allowed values, plain or [label, value], for enum and list. A
-  #   given unique label is stored as its value. An enum with '' among its
-  #   values keeps blank as a value of its own (e.g. a menu entry hidden),
-  #   else blank means the default.
+  #   given unique label is stored as its value. An enum keeps a blank value
+  #   of its values as a value of its own (e.g. '' for a menu entry hidden,
+  #   ' ' as thousands delimiter).
+  # - Blank: a text (string, text) keeps blank as a value of its own, what the
+  #   field shows applies (e.g. no company name). Any other type takes blank
+  #   for its default, unless declared blank: true (e.g. a number left empty
+  #   to switch a feature off).
   # - offered: the allowed values a form offers for the other values, e.g.
   #   only some display types for a timeline. Other allowed values stay valid,
   #   whoever reads them falls back.
@@ -49,8 +53,11 @@ module Additionals
   #   value and ignores a given one, e.g. columns of a list with another query.
   #   A secret keeps a given value, it is always entered anew: a token of a
   #   service is not sent to another url.
+  # - check: lambda with the given value (and the schema), returns error
+  #   messages of a rule the other options cannot state (e.g. the syntax of a
+  #   YAML text), empty or nil if fine
   # - topic: the topic the setting belongs to, e.g. to group or find it among
-  #   the settings of all plugins (see Additionals::SettingsTiles::TOPICS)
+  #   the settings of all plugins (see SettingsTiles::TOPICS)
   #
   # Values, labels and rules can be lambdas, they get the schema to read the
   # other values (schema[:key]) and the context (schema.context).
@@ -68,7 +75,7 @@ module Additionals
     TYPES = %i[string text integer float boolean date enum list hash].freeze
     LABELED_TYPES = %i[enum list].freeze
     OPTIONS = %i[type label info placeholder values offered default required min max if applies shown_with reset_by
-                 field wide secret topic].freeze
+                 field wide secret topic check blank].freeze
     # Options of a setting an object can answer with a method named after the
     # setting, see with_rule_methods
     RULE_METHODS = { if: '%s_available?', applies: '%s_applies?', values: '%s_values', offered: '%s_offered',
@@ -79,6 +86,10 @@ module Additionals
     INTEGER_FORMAT = /\A[+-]?\d+\z/
     FLOAT_FORMAT = /\A[+-]?\d+(\.\d+)?\z/
     NUMBER_TYPES = %i[integer float].freeze
+    TEXT_TYPES = %i[string text].freeze
+    # The key a form sends in a hash, so that the hash is given even if all its
+    # fields were removed; it is no part of the value
+    FORM_HASH_MARK = '_form'
     DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
 
     attr_reader :context
@@ -129,8 +140,10 @@ module Additionals
       return if definition.nil?
 
       value = @values[key]
-      return default_for definition if blank_default?(definition, value) || !readable_number?(definition, value) ||
-                                       !readable_date?(definition, value)
+      return default_for definition if blank_default? definition, value
+      # A blank value of its own, see blank_default?
+      return value if value.blank? && definition[:type] != :list
+      return default_for definition unless readable_number?(definition, value) && readable_date?(definition, value)
 
       typed_value definition[:type], value
     end
@@ -148,13 +161,15 @@ module Additionals
 
     # Given values of available settings typed for storing: a store that keeps
     # types gets true instead of "1" and 5 instead of "5". Blank is nil, the
-    # default applies; a list emptied in a form stays an empty choice.
+    # default applies, unless blank is a value of its own (see blank_default?);
+    # a list emptied in a form stays an empty choice.
     def typed_settings
       (@given_keys & available_keys).index_with do |key|
         type = @definitions[key][:type]
         value = @values[key]
         next value if type == :list
         next if blank_default? @definitions[key], value
+        next value if value.blank?
 
         type == :date ? value : typed_value(type, value)
       end
@@ -232,8 +247,11 @@ module Additionals
 
     def cast_value(key, type, value)
       case type
-      when :string, :enum
+      when :string
         value.to_s.strip
+      when :enum
+        # blank stays as given: a blank value of the values is one of its own
+        value.to_s.blank? ? value.to_s : value.to_s.strip
       when :text
         value.to_s
       when :integer, :float
@@ -254,13 +272,20 @@ module Additionals
       end
     end
 
-    # Blank means the default, unless blank is an allowed value of an enum; no
-    # value at all is always the default
+    # Blank means the default, unless it is a value of its own: of a text, of a
+    # setting declared blank: true, or a blank value of an enum. No value at
+    # all is always the default.
     def blank_default?(definition, value)
       return true if value.nil?
       return false if value.present?
+      return false if TEXT_TYPES.include?(definition[:type]) || definition[:blank]
 
-      definition[:type] != :enum || Array(allowed_values(definition)).exclude?('')
+      !enum_value?(definition, value.to_s)
+    end
+
+    # A value of the values of an enum, taken as it is (also blank or space)
+    def enum_value?(definition, value)
+      definition[:type] == :enum && Array(allowed_values(definition)).include?(value)
     end
 
     def structure_mismatch?(type, value)
@@ -274,7 +299,7 @@ module Additionals
     # String keys at every level, lists without blank entries (forms send a
     # blank entry before the chosen ones, so that none can be chosen)
     def cast_hash(value)
-      value.to_h.to_h do |key, entry|
+      value.to_h.except(FORM_HASH_MARK, FORM_HASH_MARK.to_sym).to_h do |key, entry|
         entry = case entry
                 when Hash then cast_hash entry
                 when Array then entry.map(&:to_s).compact_blank
@@ -321,11 +346,12 @@ module Additionals
       end
     end
 
-    # A boolean without a default is off
+    # A boolean without a default is off, a list without one is empty
     # A number given as text, e.g. from plugin settings, reads as number
     def default_for(definition)
       default = resolve definition[:default]
       return false if default.nil? && definition[:type] == :boolean
+      return [] if default.nil? && definition[:type] == :list
       return typed_value definition[:type], default if default.is_a?(String) && NUMBER_TYPES.include?(definition[:type])
 
       default
@@ -393,7 +419,7 @@ module Additionals
       if value.blank?
         definition[:required] && applies?(key) && !defaulted?(key, definition) ? [message(:blank)] : []
       elsif @given_keys.include? key
-        value_errors key, definition, value
+        value_errors(key, definition, value) + check_errors(definition, value)
       else
         []
       end
@@ -417,6 +443,12 @@ module Additionals
       else
         []
       end
+    end
+
+    def check_errors(definition, value)
+      return [] unless definition[:check]
+
+      Array(definition[:check].call(value, self)).compact_blank
     end
 
     def range_errors(definition, value)

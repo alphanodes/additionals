@@ -2,9 +2,11 @@
 
 This manual describes the functions of `additionals` from the user interface. Installation and requirements are in the [README](../README.md), developer topics in the [Dashboard Development Guide](dashboards.md), the [Chart Development Guide](charts.md) and the [Settings Schema](settings-schema.md).
 
-The plugin is configured by administrators under _Administration / Plugins / Additionals_. The settings are divided into the tabs described below.
+Administrators configure the plugin under _Administration » Extended settings_. The settings are tiles, grouped by the topic they act on, topics and tiles sorted by name; the filter _Plugins_ shows only the tiles of `additionals`. Plugins with a settings page of their own (e.g. of other vendors) are tiles in the topic _Other plugins_. A tile with all settings on their defaults is shown grey. The sections below follow the tiles.
 
-## General
+## Contents and display
+
+Tile in the topic _Display and texts_.
 
 ### Contents
 
@@ -26,11 +28,15 @@ All texts accept wiki syntax and macros. Only use content every user may see.
 
 > **Note:** Restart the application server after changing _Open external URLs_ or _Legacy smiley support_.
 
-### Disabled modules
+## Disabled modules
+
+Tile in the topic _Projects_.
 
 Selected modules are hidden in the project settings, so project managers cannot enable them, even if they are enabled in the global settings. In projects that already use such a module, its functions are no longer available, effective immediately.
 
-## Wiki
+## Wiki sidebar and PDF
+
+Tile in the topic _Wiki_.
 
 * **Global wiki sidebar**: content shown in the sidebar of all wiki pages, e.g. a page tree or the `last_updated_at` and `last_updated_by` macros. Readers only see what their permissions allow.
 * **Remove Wiki title from PDF view**: the PDF export of a wiki page leaves out the wiki title in the page header.
@@ -48,7 +54,7 @@ Selected modules are hidden in the project settings, so project managers cannot 
 | `date` | Show the current or a given date |
 | `tabler` (alias `fa`) | Show an icon of the Tabler icon set |
 | `gist` | Embed a GitHub gist |
-| `gmap` | Embed a Google map (needs an API key, see [Web APIs](#web-apis)) |
+| `gmap` | Embed a Google map (needs an API key, see [Google Maps](#google-maps)) |
 | `google_docs` | Embed a Google document |
 | `gps` | Show GPS coordinates with links to OpenStreetMap and Google Maps |
 | `group_users` | List the users of a group |
@@ -81,11 +87,13 @@ The macro button in the wiki toolbar lists the macros a user can use at that pla
 
 ![Macro button](../contrib/images/additionals-makro-button.png "Macro button")
 
-The tab _Macros_ hides selected macros from the button. Hidden macros still work when typed. If all macros are hidden, the button disappears.
+The tile _Macros_ (topic _Display and texts_) hides selected macros from the button. Hidden macros still work when typed. If all macros are hidden, the button disappears.
 
 ![Macro settings](../contrib/images/macro-settings.png "Macro settings")
 
-## Issues
+## Issue rules
+
+Tile in the topic _Issues_.
 
 ### Display and shortcuts
 
@@ -103,7 +111,7 @@ The tab _Macros_ hides selected macros from the button. Hidden macros still work
 
 These options respect the permissions of the roles (view, add, edit issues).
 
-### Issue rules
+### Rules
 
 * **Disallow editing of closed issues (Freeze)**: closed issues can no longer be edited or commented on. Roles with the permission _Edit closed issues_ still can.
 * **Author on status change**: if the assignee is unchanged and the status changes from x to y, the issue is assigned to its author. Example: back to the author for _Approval_.
@@ -113,7 +121,9 @@ These options respect the permissions of the roles (view, add, edit issues).
 
 Administrators are not bound to these rules.
 
-## Web APIs
+## Google Maps
+
+Tile in the topic _Integrations_.
 
 * **Google Maps Embed API Key**: required for the `gmap` macro.
 
@@ -127,7 +137,7 @@ The tab _Issue tracking_ of the project settings decides about the _Note for new
 
 | Option   | Effect                                         |
 | -------- | ---------------------------------------------- |
-| System   | The text of the plugin settings is shown       |
+| System   | The text of the extended settings is shown     |
 | Disabled | No note is shown                               |
 | Project  | A text of this project replaces the global one |
 

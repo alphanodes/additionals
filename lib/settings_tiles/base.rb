@@ -1,0 +1,174 @@
+# frozen_string_literal: true
+
+module SettingsTiles
+  # A tile of the extended settings: what a plugin showed as a tab of its
+  # settings. A subclass in lib/settings_tiles/ of its plugin declares it:
+  #
+  #   class IssueSlaTile < Base
+  #     key :sla
+  #     label :label_issue_sla
+  #     topic :issues
+  #     icon 'report', plugin: 'additionals'
+  #
+  #     setting :sla_beginning_of_workday, type: :string, required: true, default: '09:00'
+  #   end
+  #
+  # Its partial is reporting/settings/_sla.html.slim (see partial).
+  #
+  # The plugin of a tile is the one whose directory holds its file: its
+  # settings are stored for that plugin. Settings use the format of
+  # Additionals::SettingsSchema. A tile with settings shows its partial in a
+  # form, one without (e.g. a list of objects) only its partial, one with url
+  # leads to that page. What depends on the data is a class method
+  # (available?, in_use?, after_save), the rest is declared and inherited.
+  #
+  # Tile classes are loaded at boot, also by db:create and db:migrate: the
+  # class body may not read the database, a lambda of a setting may.
+  class Base
+    extend RedminePluginKit::Extensions::Abstract
+
+    class_attribute :key_value, :label_value, :label_with_plugin_name, :topic_value, :topic_label_value,
+                    :icon_value, :icon_plugin_value, :partial_value, :url_value, :plugin_value,
+                    instance_writer: false
+    class_attribute :settings_definitions, instance_writer: false, default: {}.freeze
+
+    class << self
+      # The tile in its address, unique within its plugin
+      def key(*value)
+        value.empty? ? key_value : self.key_value = value.first.to_sym
+      end
+
+      # A locale key or a name that needs no translation (e.g. of a service).
+      # with_plugin_name: the locale key gets the name the plugin is registered
+      # with as name, e.g. "Help for Passwords".
+      def label(*value, with_plugin_name: false)
+        return label_value if value.empty?
+
+        self.label_value = value.first
+        self.label_with_plugin_name = with_plugin_name
+      end
+
+      def label_text
+        return I18n.t label_value, name: plugin_name if label_with_plugin_name
+
+        label_value.is_a?(Symbol) ? I18n.t(label_value) : label_value.to_s
+      end
+
+      # A topic of SettingsTiles::TOPICS, or a topic of the plugin with the
+      # locale key of its label (e.g. topic :db, label: :project_module_db)
+      def topic(*value, label: nil)
+        return topic_value if value.empty?
+
+        self.topic_value = value.first.to_sym
+        self.topic_label_value = label
+      end
+
+      # Icon of the sprite of Redmine, of a plugin with plugin:
+      def icon(*value, plugin: nil)
+        return icon_value if value.empty?
+
+        self.icon_value = value.first
+        self.icon_plugin_value = plugin
+      end
+
+      def icon_plugin
+        icon_plugin_value
+      end
+
+      # The partial of the tile: by convention <plugin>/settings/<key>, the
+      # plugin without its prefix redmine_ (reporting/settings/sla); none for
+      # a tile with url. Declared only where it differs.
+      def partial(*value)
+        return self.partial_value = value.first unless value.empty?
+        return partial_value if partial_value
+
+        "#{plugin.delete_prefix 'redmine_'}/settings/#{key}" if url.nil?
+      end
+
+      # A page of its own the tile leads to, as path or route hash
+      def url(*value)
+        value.empty? ? url_value : self.url_value = value.first
+      end
+
+      def setting(name, **definition)
+        self.settings_definitions = settings_definitions.merge(name.to_sym => definition).freeze
+      end
+
+      def settings
+        settings_definitions
+      end
+
+      # The plugin whose lib/settings_tiles/ holds the class; a test names it
+      def plugin(*value)
+        return self.plugin_value = value.first.to_s unless value.empty?
+
+        plugin_value || (@plugin_of_source ||= plugin_of_source)
+      end
+
+      # Unique over all plugins: a subclass with the same one takes the place
+      # of its superclass, see RedminePluginKit::Extensions.classes
+      def tile_id
+        "#{plugin}/#{key}"
+      end
+
+      def form?
+        settings.any?
+      end
+
+      # Whether the tile shows right now, e.g. a quick start while it is active
+      def available?
+        true
+      end
+
+      # For a tile that also manages records: whether there are some
+      def in_use?
+        false
+      end
+
+      # Called with the changes of a save ({ key => [old, new] }), returns a
+      # warning to show or nil, e.g. to rebuild data after a changed setting
+      def after_save(_changes)
+        nil
+      end
+
+      # No setting of the tile has a value of its own: only changes are
+      # stored, a reset one as nil. A tile without settings has no defaults,
+      # one that also manages records is set up as soon as there are some.
+      def on_defaults?
+        values = AdditionalsSetting.values plugin
+        form? && settings.keys.all? { |key| values[key].nil? } && !in_use?
+      end
+
+      def list_keys
+        keys_of_type :list
+      end
+
+      def hash_keys
+        keys_of_type :hash
+      end
+
+      private
+
+      def keys_of_type(type)
+        settings.select { |_key, definition| definition[:type] == type }.keys
+      end
+
+      # The name the plugin is registered with, e.g. "Passwords"
+      def plugin_name
+        Redmine::Plugin.find(plugin).name.to_s
+      rescue Redmine::PluginNotFound
+        plugin
+      end
+
+      def plugin_of_source
+        path = Object.const_source_location(name)&.first if name
+        dir = Redmine::PluginLoader.directories.map(&:to_s).find { |plugin_dir| path&.start_with? "#{plugin_dir}/" }
+        raise ArgumentError, "#{self}: its plugin is unknown, declare it with plugin" unless dir
+
+        File.basename dir
+      end
+    end
+
+    abstract!
+  end
+end

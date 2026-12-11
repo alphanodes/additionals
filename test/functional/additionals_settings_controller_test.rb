@@ -3,7 +3,7 @@
 require File.expand_path '../../test_helper', __FILE__
 
 class AdditionalsSettingsControllerTest < Additionals::ControllerTest
-  TILES = Additionals::SettingsTiles
+  TILES = SettingsTiles
 
   def setup
     prepare_tests
@@ -55,6 +55,56 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     end
   end
 
+  def test_index_marks_tiles_on_their_defaults
+    AdditionalsSetting.write 'additionals', { hidden_macros_in_toolbar: ['asciinema'] }
+
+    get :index
+
+    assert_select 'a.additionals-tile.additionals-tile-default[href=?]', '/admin/extended_settings/additionals/test_wiki'
+    assert_select 'a.additionals-tile:not(.additionals-tile-default)[href=?]', '/admin/extended_settings/additionals/test_macros'
+    assert_select '.additionals-tiles-legend', text: I18n.t(:label_settings_tiles_defaults_legend)
+  end
+
+  def test_index_filters_the_tiles_by_plugin
+    TILES.register 'redmine_reporting', :test_other, label: :label_issue_plural, topic: :projects, url: '/admin/info'
+    get :index, params: { plugin: 'additionals' }
+
+    assert_response :success
+    assert_select 'a.additionals-tile[href=?]', '/admin/extended_settings/additionals/test_wiki'
+    assert_select 'a.additionals-tile[href=?]', '/admin/info', count: 0
+    assert_equal TILES.all.select { |tile| tile.plugin == 'additionals' }.to_set { |tile| TILES.topic_label tile.topic },
+                 css_select('.additionals-tiles-group h3').to_set(&:text)
+    assert_select 'p.breadcrumb a[href=?]', '/admin/extended_settings', text: I18n.t(:label_extended_settings)
+    assert_select 'h2', text: 'Additionals'
+    assert_select 'select#plugin' do
+      assert_select 'option[selected]', text: 'Additionals'
+      assert_select 'option[value=""]', text: I18n.t(:label_all)
+      assert_select 'option[value=redmine_reporting]'
+    end
+  ensure
+    TILES.unregister 'redmine_reporting', :test_other
+  end
+
+  def test_index_filters_the_tiles_by_topic
+    get :index, params: { topic: 'help' }
+
+    assert_response :success
+    assert_select 'a.additionals-tile[href=?]', '/admin/extended_settings/additionals/test_help'
+    assert_select 'a.additionals-tile[href=?]', '/admin/extended_settings/additionals/test_wiki', count: 0
+    assert_select '.additionals-tiles-group h3', count: 1
+    assert_select 'p.breadcrumb a[href=?]', '/admin/extended_settings'
+    assert_select 'h2', text: I18n.t(:label_help)
+  end
+
+  def test_index_shows_all_tiles_with_an_unknown_plugin
+    get :index, params: { plugin: 'unknown', topic: 'unknown' }
+
+    assert_response :success
+    assert_select 'a.additionals-tile', count: TILES.all.size
+    assert_select 'select#plugin option[selected]', count: 0
+    assert_select 'h2', text: I18n.t(:label_extended_settings)
+  end
+
   def test_breadcrumb_leads_back_to_the_administration
     get :index
 
@@ -86,6 +136,15 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     assert_response :success
     assert_select 'form[action=?]', '/admin/extended_settings/additionals/test_wiki'
     assert_select 'textarea[name=?]', 'settings[global_wiki_sidebar]', text: 'extended'
+    assert_select '#content form a[href=?]', '/admin/extended_settings', text: I18n.t(:button_cancel)
+  end
+
+  def test_show_leads_to_the_tiles_of_its_plugin
+    get :show, params: { plugin_id: 'additionals', id: 'test_help' }
+
+    assert_select 'link[rel=stylesheet][href*="additionals-tiles"]', count: 1
+    assert_select '.contextual a.additionals-tile-plugin-link[href=?]', '/admin/extended_settings?plugin=additionals',
+                  text: I18n.t(:label_settings_tile_plugin, plugin: 'Additionals')
   end
 
   def test_show_takes_the_default_of_a_reset_setting
@@ -104,6 +163,20 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     assert_select '#content form', 0
   end
 
+  def test_tile_with_a_url_leads_to_its_page
+    TILES.register 'additionals', :test_page, label: :label_information_plural, topic: :general, url: '/admin/info'
+
+    get :index
+
+    assert_select 'a.additionals-tile[href=?]', '/admin/info'
+
+    get :show, params: { plugin_id: 'additionals', id: 'test_page' }
+
+    assert_redirected_to '/admin/info'
+  ensure
+    TILES.unregister 'additionals', :test_page
+  end
+
   def test_show_unknown_tile
     get :show, params: { plugin_id: 'additionals', id: 'unknown' }
 
@@ -112,7 +185,7 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
 
   def test_update_stores_typed_values_of_the_tile_only
     AdditionalsSetting.write 'additionals', { hidden_macros_in_toolbar: %w[child_pages] }
-    plugin_settings = Setting.plugin_additionals.dup
+    plugin_settings = AdditionalsSetting.legacy_plugin_settings 'additionals'
 
     patch :update, params: { plugin_id: 'additionals', id: 'test_wiki',
                              settings: { global_wiki_sidebar: 'text', wiki_pdf_remove_title: '1', max_entries: '20',
@@ -122,7 +195,7 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     assert_equal({ hidden_macros_in_toolbar: %w[child_pages], global_wiki_sidebar: 'text',
                    wiki_pdf_remove_title: true, max_entries: 20 },
                  AdditionalsSetting.values('additionals'))
-    assert_equal plugin_settings, Setting.plugin_additionals
+    assert_equal plugin_settings, AdditionalsSetting.legacy_plugin_settings('additionals')
   end
 
   # A setting at its default follows a later change of the default
@@ -172,12 +245,39 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     end
   end
 
+  # A list the partial leaves out (e.g. shown on a condition) is not sent:
+  # saving the tile keeps its value
+  def test_show_sends_no_list_the_partial_leaves_out
+    TILES.register 'additionals', :test_wiki, label: :label_wiki, topic: :issues, partial: 'additionals/settings/wiki',
+                                              settings: { global_wiki_sidebar: { type: :text }, test_list: { type: :list } }
+
+    get :show, params: { plugin_id: 'additionals', id: 'test_wiki' }
+
+    assert_response :success
+    assert_select 'input[name=?]', 'settings[test_list][]', 0
+  end
+
   def test_update_empties_a_multiple_select
     AdditionalsSetting.write 'additionals', { issue_status_x: %w[1] }
 
     patch :update, params: { plugin_id: 'additionals', id: 'issues', settings: { issue_status_x: [''] } }
 
     assert_equal({ issue_status_x: nil }, AdditionalsSetting.values('additionals'))
+  end
+
+  def test_update_calls_after_save_with_the_changes
+    calls = []
+    TILES.register 'additionals', :test_wiki, label: :label_wiki, topic: :issues, partial: 'additionals/settings/wiki',
+                                              settings: { global_wiki_sidebar: { type: :text } },
+                                              after_save: lambda { |changes|
+                                                calls << changes
+                                                'rebuild needed'
+                                              }
+
+    patch :update, params: { plugin_id: 'additionals', id: 'test_wiki', settings: { global_wiki_sidebar: 'new' } }
+
+    assert_equal [{ global_wiki_sidebar: [nil, 'new'] }], calls
+    assert_equal 'rebuild needed', flash[:warning]
   end
 
   def test_update_tile_without_settings

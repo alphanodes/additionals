@@ -11,11 +11,6 @@ Redmine::Plugin.register :additionals do
   author_url 'https://alphanodes.com/'
   url 'https://github.com/alphanodes/additionals'
 
-  # The settings are extended settings (see docs of additionals): Redmine offers
-  # "Configure" in the plugin list only with a partial, the page leads there
-  settings default: loader.default_settings,
-           partial: 'additionals/settings/general'
-
   permission :show_hidden_roles_in_memberbox, {}
   permission :set_system_dashboards,
              {},

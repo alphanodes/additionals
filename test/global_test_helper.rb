@@ -237,10 +237,12 @@ module Additionals
       restore_plugin_settings plugin
     end
 
-    # A plugin with extended settings reads its declared settings from
-    # AdditionalsSetting, they are changed there; the others as before
+    # A plugin with extended settings reads its settings from AdditionalsSetting,
+    # they are changed there (declared ones typed); any other in its plugin
+    # settings of Redmine
     def change_plugin_settings(plugin, settings)
-      settings = change_extended_settings plugin, settings
+      return if change_extended_settings plugin, settings
+
       instance_variable_set :"@saved_#{plugin}_settings", Setting.send(:"plugin_#{plugin}").dup
       new_settings = Setting.send(:"plugin_#{plugin}").dup
       settings.each do |key, value|
@@ -252,7 +254,8 @@ module Additionals
 
     def restore_plugin_settings(plugin)
       extended = instance_variable_get :"@saved_extended_#{plugin}_settings"
-      AdditionalsSetting.write plugin, extended if extended.present?
+      return AdditionalsSetting.write plugin, extended if extended
+
       settings = instance_variable_get :"@saved_#{plugin}_settings"
       if settings
         Setting.send :"plugin_#{plugin}=", settings
@@ -261,17 +264,15 @@ module Additionals
       end
     end
 
-    # Writes the declared settings of a plugin with extended settings, returns
-    # the others
+    # Writes the settings of a plugin with extended settings, true if it has them
     def change_extended_settings(plugin, settings)
-      return settings unless Additionals::ExtendedSettings.used_by? plugin
+      return false unless Additionals::ExtendedSettings.used_by? plugin
 
-      definitions = Additionals::SettingsTiles.definitions plugin
-      declared = settings.to_h.symbolize_keys.slice(*definitions.keys)
+      changes = settings.to_h.symbolize_keys
       stored = AdditionalsSetting.values plugin
-      instance_variable_set(:"@saved_extended_#{plugin}_settings", declared.keys.index_with { |key| stored[key] })
-      AdditionalsSetting.write plugin, Additionals::SettingsSchema.new(definitions, declared).typed_settings
-      settings.to_h.symbolize_keys.except(*definitions.keys)
+      instance_variable_set(:"@saved_extended_#{plugin}_settings", changes.keys.index_with { |key| stored[key] })
+      AdditionalsSetting.write plugin, AdditionalsSetting.typed_changes(plugin, changes)
+      true
     end
 
     # Offers the user scope on user fields of the given customized classes for
@@ -564,10 +565,16 @@ module Additionals
     # For a functional test of AdditionalsSettingsController (admin logged in):
     # every field a tile of the plugin renders is declared in the settings of
     # the tile. Saving a tile ignores an undeclared field, without a hint.
+    # The plugin registers no settings of Redmine, they live in its tiles only.
     def assert_settings_tiles_declare_their_fields(plugin)
-      tiles = Additionals::SettingsTiles.all.select { |tile| tile.plugin == plugin.to_s && tile.form? }
+      tiles = SettingsTiles.all.select { |tile| tile.plugin == plugin.to_s && tile.form? }
 
       assert_predicate tiles, :any?, "#{plugin} has no tile with settings"
+      assert_nil Redmine::Plugin.find(plugin).settings, "#{plugin} registers settings of Redmine"
+
+      SettingsTiles.of_plugin(plugin).select(&:partial).each do |tile|
+        assert @controller.lookup_context.exists?(tile.partial, [], true), "partial #{tile.partial} of tile #{tile.key} is missing"
+      end
 
       tiles.each do |tile|
         get :show, params: { plugin_id: tile.plugin, id: tile.key }

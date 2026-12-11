@@ -77,9 +77,9 @@ module Additionals
     # page: the way back (Administration » Extended settings » tile) as small
     # breadcrumb above, the title of the page as heading
     def extended_settings_title(plugin = nil, key = nil, *titles)
-      tile = Additionals::SettingsTiles.find plugin, key if plugin
+      tile = SettingsTiles.find plugin, key if plugin
       parts = [[l(:label_administration), admin_path], [l(:label_extended_settings), extended_settings_path]]
-      parts << [Additionals::SettingsTiles.label(tile), extended_setting_path(tile.plugin, tile.key)] if tile
+      parts << [SettingsTiles.label(tile), extended_setting_path(tile.plugin, tile.key)] if tile
       parts.concat titles.zip
       title, = parts.pop
       safe_join [breadcrumb(parts.map { |name, url| link_to name, url }), tag.h2(title)]
@@ -373,10 +373,11 @@ module Additionals
       end
     end
 
-    def options_for_menu_select(active)
-      options_for_select({ l(:button_hide) => '',
-                           l(:label_top_menu) => 'top',
-                           l(:label_app_menu) => 'app' }, active)
+    # The menu of an entry: hidden or a menu; with admin: the admin menu
+    # instead of hidden, for an entry that is always in a menu
+    def options_for_menu_select(active, admin: false)
+      first = admin ? [l(:label_admin_menu), 'admin'] : [l(:button_hide), '']
+      options_for_select [first, [l(:label_top_menu), 'top'], [l(:label_app_menu), 'app']], active
     end
 
     def human_float_number(value, precision: 2, separator: '.')

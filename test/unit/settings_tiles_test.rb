@@ -1,0 +1,186 @@
+# frozen_string_literal: true
+
+require File.expand_path '../../test_helper', __FILE__
+
+class SettingsTilesTest < Additionals::TestCase
+  TILES = SettingsTiles
+
+  def setup
+    prepare_tests
+  end
+
+  def teardown
+    %i[wiki macros help].each { |key| TILES.unregister 'test_plugin', key }
+  end
+
+  def test_registered_tile_is_found
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'additionals/settings/wiki',
+                                         settings: { 'open_external_urls' => { type: :boolean } }
+    tile = TILES.find 'test_plugin', 'wiki'
+
+    assert_equal ['test_plugin', :wiki, 'additionals/settings/wiki'], [tile.plugin, tile.key, tile.partial]
+    assert_equal({ open_external_urls: { type: :boolean } }, tile.settings)
+  end
+
+  # A tile shows whether its settings are all on their defaults: a reset
+  # value is stored as nil, a tile without settings has no defaults
+  def test_tile_on_its_defaults
+    wiki = TILES.find 'additionals', :wiki
+    TILES.register 'test_plugin', :help, label: :label_help, topic: :help, url: '/admin/info'
+
+    assert_predicate wiki, :on_defaults?
+    assert_not_predicate TILES.find('test_plugin', :help), :on_defaults?
+
+    AdditionalsSetting.write 'additionals', { global_wiki_sidebar: 'own' }
+
+    assert_not_predicate wiki, :on_defaults?
+
+    AdditionalsSetting.write 'additionals', { global_wiki_sidebar: nil }
+
+    assert_predicate wiki, :on_defaults?
+  end
+
+  # Records the tile manages count like values of its own (in_use:)
+  def test_tile_in_use_is_not_on_its_defaults
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'x',
+                                         settings: { global_wiki_sidebar: { type: :text } }, in_use: -> { true }
+
+    assert_not_predicate TILES.find('test_plugin', :wiki), :on_defaults?
+  end
+
+  def test_registering_again_replaces_the_tile
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'old'
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'new'
+
+    assert_equal 'new', TILES.find('test_plugin', :wiki).partial
+    assert_equal(1, TILES.all.count { |tile| tile.plugin == 'test_plugin' && tile.key == :wiki })
+  end
+
+  def test_unknown_topic_is_refused
+    assert_raises ArgumentError do
+      TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :unknown, partial: 'additionals/settings/wiki'
+    end
+  end
+
+  def test_tile_with_a_condition_shows_only_while_it_is_met
+    shown = true
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'x', if: -> { shown }
+
+    assert TILES.find('test_plugin', :wiki)
+    assert_equal [:wiki], test_plugin_keys
+
+    shown = false
+
+    assert_nil TILES.find('test_plugin', :wiki)
+    assert_empty test_plugin_keys
+    assert_equal [:wiki], TILES.of_plugin('test_plugin').map(&:key)
+  end
+
+  # A topic of a single plugin comes with the label its tiles declare
+  def test_topic_of_a_plugin
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :test_topic, topic_label: :label_wiki, partial: 'x'
+
+    assert_equal :label_wiki, TILES.topics[:test_topic]
+  end
+
+  # The plugin of a tile class is the one whose directory holds its file
+  def test_plugin_of_a_tile_class
+    assert_equal 'additionals', SettingsTiles::MacrosTile.plugin
+    assert_equal %w[additionals help], [SettingsTiles::PluginHelpTile.plugin, SettingsTiles::PluginHelpTile.key.to_s]
+  end
+
+  # Topics follow the alphabet of the language of the user
+  def test_topics_are_sorted_by_their_label
+    %i[de en].each do |locale|
+      labels = I18n.with_locale(locale) { TILES.all.map { |tile| TILES.topic_label tile.topic } }
+      labels.uniq!
+
+      assert_equal labels.sort_by { |label| I18n.transliterate(label).downcase }, labels, locale
+    end
+  end
+
+  # Within a topic by label, an umlaut sorts with its letter
+  def test_tiles_of_a_topic_are_sorted_by_their_label
+    %w[Birne Ärger Apfel].each_with_index do |name, index|
+      TILES.register 'test_plugin', :"sort#{index}", label: name, topic: :help, url: '/admin/info'
+    end
+
+    tiles = TILES.all.select { |tile| tile.plugin == 'test_plugin' }
+
+    assert_equal(%w[Apfel Ärger Birne], tiles.map { |tile| TILES.label tile })
+  ensure
+    3.times { |index| TILES.unregister 'test_plugin', :"sort#{index}" }
+  end
+
+  # A plugin with settings of Redmine, not extended ones, leads to its page
+  def test_plugin_with_settings_of_redmine_has_a_tile_to_them
+    path = File.expand_path '../../fixtures', __FILE__
+    Redmine::Plugin.register :settings_tiles_test do
+      directory path
+      name 'Tiles test'
+      settings partial: 'settings/settings_tiles_test'
+    end
+    tile = TILES.all.detect { |t| t.plugin == 'settings_tiles_test' }
+
+    assert_equal [:other_plugins, 'Tiles test', { controller: '/settings', action: 'plugin', id: 'settings_tiles_test' }],
+                 [tile.topic, TILES.label(tile), tile.url]
+    assert_not_predicate tile, :on_defaults?
+    assert(TILES.all.none? { |t| t.topic == :other_plugins && t.plugin == 'additionals' })
+  ensure
+    Redmine::Plugin.unregister :settings_tiles_test
+  end
+
+  def test_label_names_the_plugin_only
+    assert_raises ArgumentError do
+      TILES.register 'test_plugin', :wiki, label: %i[label_settings_tile_help label_wiki], topic: :help, partial: 'x'
+    end
+  end
+
+  def test_label_with_the_name_of_the_plugin
+    TILES.register 'additionals', :test_help, label: %i[label_settings_tile_help], topic: :help, partial: 'x'
+
+    assert_equal I18n.t(:label_settings_tile_help, name: 'Additionals'), TILES.label(TILES.find('additionals', :test_help))
+  ensure
+    TILES.unregister 'additionals', :test_help
+  end
+
+  # By convention <plugin without redmine_>/settings/<key>, none with url
+  def test_partial_by_convention
+    TILES.register 'redmine_test', :wiki, label: :label_wiki, topic: :issues
+    TILES.register 'test_plugin', :macros, label: :label_wiki, topic: :issues, url: '/admin/info'
+
+    assert_equal ['test/settings/wiki', nil], [TILES.find('redmine_test', :wiki).partial, TILES.find('test_plugin', :macros).partial]
+  ensure
+    TILES.unregister 'redmine_test', :wiki
+  end
+
+  def test_tile_has_either_a_partial_or_a_url
+    assert_raises ArgumentError do
+      TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'x', url: '/x'
+    end
+  end
+
+  def test_tile_without_settings_has_no_form
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'x'
+    TILES.register 'test_plugin', :macros, label: :label_macro_plural, topic: :issues, partial: 'x',
+                                           settings: { hidden_macros_in_toolbar: { type: :list } }
+
+    assert_not TILES.find('test_plugin', :wiki).form?
+    assert_predicate TILES.find('test_plugin', :macros), :form?
+  end
+
+  def test_definitions_of_all_tiles_of_a_plugin
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'x',
+                                         settings: { open_external_urls: { type: :boolean } }
+    TILES.register 'test_plugin', :help, label: :label_help, topic: :help, partial: 'x',
+                                         settings: { token: { type: :string, secret: true } }
+
+    assert_equal %i[open_external_urls token], TILES.definitions('test_plugin').keys
+  end
+
+  private
+
+  def test_plugin_keys
+    TILES.all.filter_map { |tile| tile.key if tile.plugin == 'test_plugin' }
+  end
+end

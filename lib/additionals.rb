@@ -216,64 +216,10 @@ module Additionals
 
     private
 
-    # The tabs of the plugin settings as tiles of the extended settings
-    def register_settings_tiles
-      tiles = Additionals::SettingsTiles
-      tiles.register plugin_id, :general,
-                     label: :label_settings_tile_contents_display, topic: :general, icon: 'additionals', icon_plugin: 'additionals',
-                     partial: 'additionals/settings/general',
-                     settings: { account_login_bottom: { type: :text },
-                                 global_sidebar: { type: :text },
-                                 global_footer: { type: :text },
-                                 open_external_urls: { type: :boolean, default: true },
-                                 add_go_to_top: { type: :boolean },
-                                 emoji_support: { type: :boolean },
-                                 legacy_smiley_support: { type: :boolean },
-                                 remove_help: { type: :boolean, if: ->(_schema) { !AdditionalsPlugin.active_hrm? } },
-                                 global_search: { type: :boolean },
-                                 max_live_search_results: { type: :integer, min: 1, max: 2000, default: 50 },
-                                 disabled_modules: { type: :list } }
-      tiles.register plugin_id, :issues,
-                     label: :label_settings_tile_issue_rules, topic: :issues, icon: 'additionals', icon_plugin: 'additionals',
-                     partial: 'additionals/settings/issues',
-                     settings: { new_ticket_message: { type: :text, default: "Don't forget to define acceptance criteria!" },
-                                 issue_hide_max_attachments: { type: :integer, min: 0, max: 1000 },
-                                 new_issue_on_profile: { type: :boolean },
-                                 issue_assign_to_me: { type: :boolean },
-                                 issue_note_with_author: { type: :boolean },
-                                 issue_link_category: { type: :boolean },
-                                 issue_fast_description_edit: { type: :boolean },
-                                 issue_change_status_in_sidebar: { type: :boolean },
-                                 issue_freezed_with_close: { type: :boolean },
-                                 issue_status_change: { type: :boolean },
-                                 issue_status_x: { type: :list },
-                                 issue_status_y: { type: :string },
-                                 issue_current_user_status: { type: :boolean },
-                                 issue_assign_to_x: { type: :list },
-                                 issue_auto_assign: { type: :boolean },
-                                 issue_auto_assign_status: { type: :list },
-                                 issue_auto_assign_role: { type: :string },
-                                 issue_timelog_required: { type: :boolean },
-                                 issue_timelog_required_tracker: { type: :list },
-                                 issue_timelog_required_status: { type: :list } }
-      tiles.register plugin_id, :wiki,
-                     label: :label_settings_tile_wiki_sidebar_pdf, topic: :wiki, icon: 'additionals', icon_plugin: 'additionals',
-                     partial: 'additionals/settings/wiki',
-                     settings: { global_wiki_sidebar: { type: :text },
-                                 wiki_pdf_remove_title: { type: :boolean },
-                                 wiki_pdf_remove_attachments: { type: :boolean } }
-      tiles.register plugin_id, :macros,
-                     label: :label_macro_plural, topic: :texts_editor, icon: 'additionals', icon_plugin: 'additionals',
-                     partial: 'additionals/settings/macros',
-                     settings: { hidden_macros_in_toolbar: { type: :list } }
-      tiles.register plugin_id, :web_apis,
-                     label: 'Google Maps', topic: :integrations, icon: 'additionals', icon_plugin: 'additionals',
-                     partial: 'additionals/settings/web_apis',
-                     settings: { google_maps_api_key: { type: :string } }
-    end
-
     def setup
       require_supported_database!
+      # Before anything reads a setting
+      SettingsTiles.load!
 
       loader.add_patch %w[AdminController
                           ApplicationController
@@ -301,11 +247,8 @@ module Additionals
                           UserPreference]
 
       JobSettingsCheck.apply!
-      register_settings_tiles
 
-      loader.add_helper %w[Issues
-                           Wiki
-                           CustomFields]
+      loader.add_helper %w[Issues Wiki CustomFields]
 
       loader.add_helper({ controller: 'Issues', helper: 'AdditionalsCommonJournals' })
 
@@ -314,7 +257,8 @@ module Additionals
                         { target: WatchersHelper, patch: 'WatchersHelper' },
                         { target: QueriesHelper, patch: 'QueriesHelper' },
                         { target: Redmine::FieldFormat::UserFormat, patch: 'UserFormat' },
-                        { target: Redmine::Views::ApiTemplateHandler, patch: 'ApiTemplateHandler' }]
+                        { target: Redmine::Views::ApiTemplateHandler, patch: 'ApiTemplateHandler' },
+                        { target: Redmine::Plugin, patch: 'Plugin' }]
 
       # Filter search types based on disabled modules
       Redmine::Search.singleton_class.prepend Additionals::Patches::SearchPatch

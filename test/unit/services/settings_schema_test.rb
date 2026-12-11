@@ -404,6 +404,12 @@ class SettingsSchemaTest < Additionals::TestCase
     assert_equal 10, schema_for({ max: { type: :integer, default: 10 } }, {})[:max]
   end
 
+  # Readers call list methods without a check, as the plugin settings of
+  # Redmine gave an empty list
+  def test_list_without_a_default_reads_as_empty_list
+    assert_equal [], schema_for({ ids: { type: :list } }, {})[:ids]
+  end
+
   def test_default_is_read_for_a_blank_setting
     assert_equal 10, schema_for({ max: { type: :integer, default: 10 } }, max: '')[:max]
   end
@@ -542,12 +548,6 @@ class SettingsSchemaTest < Additionals::TestCase
                  schema_for(definitions, values).typed_settings)
   end
 
-  def test_typed_settings_give_blank_values_as_nil
-    definitions = { count: { type: :integer, default: 10 }, name: { type: :string } }
-
-    assert_equal({ count: nil, name: nil }, schema_for(definitions, count: '', name: ' ').typed_settings)
-  end
-
   def test_typed_settings_keep_an_emptied_list
     assert_equal({ ids: [] }, schema_for({ ids: { type: :list, default: %w[1] } }, ids: ['']).typed_settings)
   end
@@ -567,8 +567,38 @@ class SettingsSchemaTest < Additionals::TestCase
     assert_equal({ menu: '', scale: nil }, schema.typed_settings)
   end
 
+  # What a text field shows applies, also blank; a number left empty takes its
+  # default unless blank is declared a value of its own
+  def test_blank_is_a_value_of_a_text_and_of_a_setting_declared_blank
+    definitions = { name: { type: :string, default: 'Company' },
+                    info: { type: :text, default: 'Address' },
+                    limit: { type: :integer, default: 10, blank: true },
+                    count: { type: :integer, default: 5 } }
+    schema = schema_for definitions, name: '', info: '', limit: '', count: ''
+
+    assert_equal({ name: '', info: '', limit: '', count: nil }, schema.typed_settings)
+    assert_equal(['', '', '', 5], %i[name info limit count].map { |key| schema[key] })
+  end
+
+  # A space is a value of its own, e.g. as thousands delimiter
+  def test_space_is_a_value_of_an_enum_that_allows_it
+    definitions = { delimiter: { type: :enum, values: [' ', ',', '.'], default: '.' } }
+
+    assert_equal({ delimiter: ' ' }, schema_for(definitions, delimiter: ' ').typed_settings)
+    assert_equal ' ', Additionals::SettingsSchema.new(definitions, {}, stored: { delimiter: ' ' })[:delimiter]
+  end
+
   def test_enum_that_allows_blank_without_a_value_has_its_default
     assert_equal 'top', schema_for({ menu: { type: :enum, values: ['', 'top'], default: 'top' } }, {})[:menu]
+  end
+
+  # The mark of a form is no part of the hash; with the mark only, all fields
+  # were removed and the default applies
+  def test_mark_of_a_form_is_removed_from_a_hash
+    definitions = { map: { type: :hash, default: {} } }
+
+    assert_equal({ map: { '3' => '4' } }, schema_for(definitions, map: { '_form' => '', '3' => '4' }).typed_settings)
+    assert_equal({ map: nil }, schema_for(definitions, map: { '_form' => '' }).typed_settings)
   end
 
   def test_hash_keeps_its_structure_without_blank_list_entries
@@ -582,6 +612,13 @@ class SettingsSchemaTest < Additionals::TestCase
     definitions = { defaults: { type: :hash }, ids: { type: :list } }
 
     assert_equal %i[defaults ids], schema_for(definitions, defaults: %w[a], ids: { a: '1' }).errors.each_key.to_a
+  end
+
+  def test_check_of_a_given_value
+    definitions = { options: { type: :text, check: ->(value, _schema) { 'bad' if value.include? 'x' } } }
+
+    assert_equal({ options: ['bad'] }, schema_for(definitions, options: 'x: 1').errors)
+    assert_predicate schema_for(definitions, options: 'a: 1'), :valid?
   end
 
   def test_describe_topic

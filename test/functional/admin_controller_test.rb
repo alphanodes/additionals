@@ -14,6 +14,14 @@ class AdminControllerTest < Additionals::ControllerTest
     assert_select 'table.list tr.system_info'
   end
 
+  def test_plugins_link_extended_settings_to_their_tiles
+    get :plugins
+
+    assert_response :success
+    assert_select 'tr#plugin-additionals td.configure a[href=?]', '/admin/extended_settings?plugin=additionals',
+                  text: I18n.t(:button_configure)
+  end
+
   # Core checks for a library installed with redmine:mermaid:install, but
   # renders mermaid code blocks with the one bundled in additionals.
   def test_info_shows_mermaid_as_available

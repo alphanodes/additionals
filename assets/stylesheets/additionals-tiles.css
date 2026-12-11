@@ -26,6 +26,29 @@ a.additionals-tile {
   color: var(--a-color-default);
 }
 
+/* All settings of the tile on their defaults: set back a little */
+a.additionals-tile.additionals-tile-default {
+  background-color: var(--a-color-bg-subtle);
+}
+
+/* Explains the grey tiles, below all tiles */
+.additionals-tiles-legend {
+  display: flex;
+  column-gap: 6px;
+  align-items: center;
+  margin-top: 16px;
+  color: var(--a-color-text-muted);
+  font-size: var(--a-font-size-sm);
+}
+
+.additionals-tiles-legend-sample {
+  width: 2.5em;
+  height: 1.1em;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 3px;
+  background-color: var(--a-color-bg-subtle);
+}
+
 a.additionals-tile:hover,
 a.additionals-tile:focus-visible {
   border-color: var(--oc-blue-4);
@@ -51,4 +74,13 @@ a.additionals-tile:focus-visible {
 
 .additionals-tile-plugin svg.icon-svg {
   stroke: var(--a-color-text-muted);
+}
+
+/* The plugin of a tile on its page: secondary, a link only on hover */
+a.additionals-tile-plugin-link:not(:hover, :active) {
+  color: var(--a-color-text-muted);
+}
+
+a.additionals-tile-plugin-link svg.icon-svg {
+  stroke: currentcolor;
 }

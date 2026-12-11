@@ -3,7 +3,7 @@
 require File.expand_path '../../test_helper', __FILE__
 
 class AdditionalsSettingTest < Additionals::TestCase
-  TILES = Additionals::SettingsTiles
+  TILES = SettingsTiles
 
   class ReadingJob < ApplicationJob
     def perform
@@ -32,15 +32,37 @@ class AdditionalsSettingTest < Additionals::TestCase
     TILES.unregister 'additionals', :test_defaults
   end
 
-  def test_plugin_reads_declared_settings_extended_and_others_as_before
+  # A value no tile declares is an internal value of the plugin, stored and
+  # read the same way, without default
+  def test_plugin_reads_declared_settings_and_internal_values
     AdditionalsSetting.write 'additionals', { on: true }
 
-    with_plugin_settings 'additionals', test_undeclared: 'plugin setting' do
-      assert_equal 'plugin setting', Setting.plugin_additionals[:test_undeclared]
+    with_plugin_settings 'additionals', test_internal: 'internal value' do
       assert Additionals.setting(:on)
       assert Additionals.setting?(:on)
-      assert_equal 'plugin setting', Additionals.setting(:test_undeclared)
+      assert_equal 'internal value', Additionals.setting(:test_internal)
     end
+
+    assert_nil Additionals.setting(:test_internal)
+  end
+
+  # redmine_plugin_kit writes and reads settings of a plugin this way
+  # (rake redmine_plugin_kit:setting_set / setting_get)
+  def test_write_setting_types_declared_settings_and_keeps_internal_values
+    Additionals.write_setting 'on', '1'
+    Additionals.write_setting 'test_internal', 'TESTING'
+
+    assert_equal({ on: true, test_internal: 'TESTING' }, AdditionalsSetting.values('additionals'))
+    assert_equal [true, 'TESTING'], [Additionals.read_setting('on'), Additionals.read_setting('test_internal')]
+  end
+
+  def test_write_setting_rejects_a_value_out_of_its_values
+    TILES.register 'additionals', :test_enum, label: :label_wiki, topic: :issues, partial: 'x',
+                                              settings: { menu: { type: :enum, values: %w[top app] } }
+
+    assert_raises(ArgumentError) { Additionals.write_setting 'menu', 'side' }
+  ensure
+    TILES.unregister 'additionals', :test_enum
   end
 
   def test_import_takes_values_differing_from_their_default_once
@@ -76,11 +98,37 @@ class AdditionalsSettingTest < Additionals::TestCase
   end
 
   def test_import_without_plugin_settings
-    with_settings plugin_additionals: '' do
-      assert_nothing_raised { AdditionalsSetting.import_plugin_settings 'additionals' }
+    Setting.where(name: 'plugin_additionals').delete_all
+
+    assert_nothing_raised { AdditionalsSetting.import_plugin_settings 'additionals' }
+    assert_empty AdditionalsSetting.values('additionals')
+  end
+
+  # A text cleared on purpose stays blank, a number left empty takes its
+  # default unless blank is declared a value of its own
+  def test_import_takes_blank_texts_and_declared_blank_values
+    TILES.register 'additionals', :test_blank, label: :label_wiki, topic: :issues, partial: 'x',
+                                               settings: { name: { type: :string, default: 'Company' },
+                                                           limit: { type: :integer, default: 10, blank: true },
+                                                           count: { type: :integer, default: 5 } }
+
+    with_legacy_plugin_settings name: '', limit: '', count: '' do
+      AdditionalsSetting.import_plugin_settings 'additionals'
     end
 
-    assert_empty AdditionalsSetting.values('additionals')
+    assert_equal({ name: '', limit: '' }, AdditionalsSetting.values('additionals'))
+    assert_equal(['', '', 5], %i[name limit count].map { |name| AdditionalsSetting.value 'additionals', name })
+  ensure
+    TILES.unregister 'additionals', :test_blank
+  end
+
+  # Values no tile declares are taken over only if the plugin names them
+  def test_import_takes_named_internal_values
+    with_legacy_plugin_settings last_run: '2026-12-10', other: 'x' do
+      AdditionalsSetting.import_plugin_settings 'additionals', internal: %i[last_run]
+    end
+
+    assert_equal({ last_run: '2026-12-10' }, AdditionalsSetting.values('additionals'))
   end
 
   # Before the migration of additionals: settings read while booting (e.g.
@@ -89,7 +137,19 @@ class AdditionalsSettingTest < Additionals::TestCase
     RedminePluginKit::Loader.stubs(:redmine_database_ready?).returns false
 
     assert_equal 0, count_sql_queries(matching: /additionals_settings/) { AdditionalsSetting.values 'additionals' }
-    assert_nil Additionals.setting(:disabled_modules)
+    assert_equal [], Additionals.setting(:disabled_modules)
+  end
+
+  def test_with_values_changes_and_restores_declared_settings_and_internal_values
+    AdditionalsSetting.write 'additionals', { on: true }
+
+    AdditionalsSetting.with_values 'additionals', on: '0', test_internal: 'during' do
+      assert_not Additionals.setting?(:on)
+      assert_equal 'during', Additionals.setting(:test_internal)
+    end
+
+    assert Additionals.setting?(:on)
+    assert_nil Additionals.setting(:test_internal)
   end
 
   def test_values_keep_their_types
@@ -181,7 +241,7 @@ class AdditionalsSettingTest < Additionals::TestCase
   def test_write_marks_the_change_for_other_processes_at_the_next_second
     [true, false].each do |stored|
       Setting.where(name: AdditionalsSetting::MARKER_SETTING).delete_all
-      Setting.create! name: AdditionalsSetting::MARKER_SETTING, value: Setting.plugin_additionals if stored
+      Setting.insert({ name: AdditionalsSetting::MARKER_SETTING, value: '', updated_on: 1.day.ago }) if stored
 
       travel_to Time.zone.local(2026, 12, 10, 12, 0, 0.4r), with_usec: true do
         AdditionalsSetting.write 'additionals', { on: stored }
@@ -190,6 +250,49 @@ class AdditionalsSettingTest < Additionals::TestCase
       assert_equal Time.zone.local(2026, 12, 10, 12, 0, 1), Setting.where(name: AdditionalsSetting::MARKER_SETTING).pick(:updated_on),
                    "stored before: #{stored}"
     end
+  end
+
+  # Older versions of Redmine stored the parameters of the form as they were
+  def test_legacy_plugin_settings_stored_as_parameters
+    Setting.where(name: 'plugin_additionals').delete_all
+    parameters = ActionController::Parameters.new 'on' => '1'
+    Setting.insert({ name: 'plugin_additionals', value: parameters.to_yaml, updated_on: Time.current })
+
+    assert_equal({ on: '1' }, AdditionalsSetting.legacy_plugin_settings('additionals'))
+  end
+
+  def test_write_without_values_marks_no_change
+    Setting.where(name: AdditionalsSetting::MARKER_SETTING).delete_all
+
+    AdditionalsSetting.write 'additionals', {}
+
+    assert_not Setting.exists?(name: AdditionalsSetting::MARKER_SETTING)
+  end
+
+  # Values read within a transaction rolled back were never stored, and no
+  # other process learns of a change
+  def test_write_rolled_back_leaves_neither_values_nor_a_change
+    Setting.where(name: AdditionalsSetting::MARKER_SETTING).delete_all
+
+    AdditionalsSetting.transaction do
+      AdditionalsSetting.write 'additionals', { on: true }
+
+      assert AdditionalsSetting.value('additionals', :on)
+      raise ActiveRecord::Rollback
+    end
+
+    assert_not AdditionalsSetting.value('additionals', :on)
+    assert_not Setting.exists?(name: AdditionalsSetting::MARKER_SETTING)
+  end
+
+  # A default reads like a stored value, a hash with string keys
+  def test_default_of_a_hash_has_string_keys
+    TILES.register 'additionals', :test_defaults, label: :label_wiki, topic: :issues, partial: 'x',
+                                                  settings: { columns: { type: :hash, default: { column_names: %w[a] } } }
+
+    assert_equal({ 'column_names' => %w[a] }, AdditionalsSetting.value('additionals', :columns))
+  ensure
+    TILES.unregister 'additionals', :test_defaults
   end
 
   def test_job_reads_a_change_made_since_its_worker_started
@@ -202,14 +305,12 @@ class AdditionalsSettingTest < Additionals::TestCase
 
   private
 
-  # The plugin settings of Redmine as before the change to extended settings
-  # (with_plugin_settings changes the extended settings of additionals)
+  # The plugin settings of Redmine as before the change to extended settings,
+  # stored in their row: the plugin no longer registers them with Redmine
   def with_legacy_plugin_settings(values)
-    saved = Setting.plugin_additionals.dup
-    Setting.plugin_additionals = saved.merge values
+    Setting.where(name: 'plugin_additionals').delete_all
+    Setting.insert({ name: 'plugin_additionals', value: values.to_h.to_yaml, updated_on: Time.current })
     yield
-  ensure
-    Setting.plugin_additionals = saved
   end
 
   # Changes a value as another process would: its cache is cleared there, here

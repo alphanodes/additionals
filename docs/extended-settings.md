@@ -4,41 +4,42 @@
 
 A plugin with tiles keeps its settings in the table `additionals_settings`, one row per setting, instead of the single hash of the plugin settings of Redmine (`Setting.plugin_<id>`).
 
-## Registering Tiles
+## Tiles as Classes
 
-A plugin registers its tiles in its `setup`, once per tab or topic:
+A tile is a class in `lib/settings_tiles/` of its plugin, one file each, like the dashboard blocks (see `RedminePluginKit::Extensions`). The plugin declares the point in its `init.rb` with `loader.extends %w[settings_tiles]`; additionals loads the classes of all plugins in its setup (`SettingsTiles.load!`).
 
 ```ruby
-tiles = Additionals::SettingsTiles
-tiles.register plugin_id, :general,
-               label: :label_checklist_plural, topic: :issues,
-               icon: 'list-details', icon_plugin: 'additionals',
-               partial: 'issue_checklists/settings/general',
-               settings: { block_issue_closing: { type: :boolean },
-                           sync_done_ratio: { type: :boolean } }
-tiles.register plugin_id, :templates,
-               label: :label_checklist_templates, topic: :issues,
-               partial: 'issue_checklists/settings/templates'
+# lib/settings_tiles/checklists_tile.rb
+module SettingsTiles
+  class ChecklistsTile < Base
+    key :general
+    label :label_checklist_plural
+    topic :issues
+    icon 'list-details', plugin: 'additionals'
+
+    setting :block_issue_closing, type: :boolean
+    setting :sync_done_ratio, type: :boolean
+  end
+end
 ```
 
-| Option | Description |
-| ------ | ----------- |
-| `label` | Locale key, or a name that needs no translation (e.g. `'Google Maps'`). A tile is named after its content; the plugin name only where the tile is about the plugin itself (its menu entry, its help) |
-| `topic` | Key of a topic (see below) |
-| `partial` | The partial of the tile, e.g. the one of the former tab. It reads `@settings` as the plugin settings did |
-| `settings` | The settings of the tile, declared as for [Settings Schema](settings-schema.md). Without settings the tile shows its partial without a form (a list of objects) |
-| `icon`, `icon_plugin` | Icon of the sprite of Redmine, of a plugin with `icon_plugin` |
-| `if` | Lambda: the tile shows only while it returns true (e.g. a quick start while it is active) |
+| Declaration | Description |
+| ----------- | ----------- |
+| `key` | The tile in its address (`/admin/extended_settings/<plugin>/<key>`), unique within the plugin |
+| `label` | Locale key or a name that needs no translation (e.g. `'Google Maps'`); `with_plugin_name: true` fills in the registered name of the plugin ("Help for Passwords"). A tile is named after its content; the plugin name only where the tile is about the plugin itself |
+| `topic` | Key of a topic (see below); a topic of the plugin itself with the locale key of its label: `topic :db, label: :project_module_db` |
+| `partial` | Only where it differs from the convention `<plugin>/settings/_<key>.html.slim`, the plugin without its prefix `redmine_` (`reporting/settings/_sla.html.slim`). It reads `@settings` as the plugin settings did |
+| `url` | Instead of a partial: a page of its own the tile leads to (e.g. a list with its own controller), as path or route hash |
+| `setting` | A setting of the tile, declared as for [Settings Schema](settings-schema.md). Without settings the tile shows its partial without a form (a list of objects) |
+| `icon` | Icon of the sprite of Redmine, of a plugin with `plugin:` |
 
-The setup runs again after a reload of the code, registering the same tile again replaces it. A tab that mixes topics is split into partials per topic, one tile each.
+What depends on the data is a class method: `available?` (the tile shows only while true, e.g. a quick start), `in_use?` (a tile that also manages records is set up once there are some, so it no longer shows grey as one with all settings on their defaults) and `after_save(changes)` (the changes of a save as `{ key => [old, new] }`, returns a warning to show or nil, e.g. to rebuild data).
+
+The plugin of a tile is the one whose directory holds the file: its settings are stored for that plugin. File names are unique over all plugins (`issue_sla_tile.rb`, not `sla_tile.rb` in two plugins). What tiles of a plugin share (an icon, a topic of the plugin) goes into an abstract class of the plugin with `abstract!`. The help and the quick start of a plugin subclass `PluginHelpTile` and `PluginQuickstartTile` without declaring anything (partials `<plugin>/settings/_help` and `_quickstart`). A class body may not read the database: the classes are loaded at boot, also by `db:migrate`; a lambda of a setting may.
 
 ## Topics
 
-`Additionals::SettingsTiles::TOPICS` lists the topics several plugins share, in their order, following the tabs of the settings of Redmine where they fit. A topic of a single plugin is registered by that plugin, placed after a shared topic, with its label from the plugin:
-
-```ruby
-Additionals::SettingsTiles.register_topic :resources, label: :label_hrm_resource_planning, after: :working_time
-```
+`SettingsTiles::TOPICS` lists the topics several plugins share. The page shows the topics and the tiles within a topic in the alphabet of the language of the user, an accented letter with its base letter. Plugins with settings of Redmine instead of extended ones (e.g. of another vendor) get a tile to their settings page in the topic `other_plugins`, without declaring anything.
 
 ## Reading Settings
 
@@ -51,7 +52,11 @@ module RedmineIssueChecklists
 end
 ```
 
-`setting` and `setting?` then read declared settings from `AdditionalsSetting`: typed (`true` instead of `"1"`, `5` instead of `"5"`, a list as array of strings, a hash with string keys), with the `default` of their declaration. A setting no tile declares (e.g. a mark set by a migration) is read from the plugin settings of Redmine as before. The old settings page of the plugin (`/settings/plugin/<id>`) leads to the extended settings.
+`setting` and `setting?` then read declared settings from `AdditionalsSetting`: typed (`true` instead of `"1"`, `5` instead of `"5"`, a list as array of strings, a hash with string keys), with the `default` of their declaration. "Configure" in the list of plugins and the old settings page of the plugin (`/settings/plugin/<id>`) lead to the extended settings, filtered to the tiles of the plugin.
+
+A value no tile declares is an internal value of the plugin (e.g. the marker of a migration, the time of a run): the plugin writes it with `write_setting`, `setting` reads it the same way, without default.
+
+`write_setting` and `read_setting` are what `rake redmine_plugin_kit:setting_set` / `setting_get` (redmine_plugin_kit 1.1.2 and later) use for a plugin whose module answers them, e.g. a deployment setting a watermark: a declared setting is typed and checked as its tile declares it, an invalid value raises.
 
 Values are read once per process: the first read loads the rows of all plugins with one query, later reads need none. Saving a tile marks the change in the settings of Redmine (`plugin_additionals`), so every process clears its cache with the check Redmine does once per request (`Setting.check_cache`); jobs run that check before they start.
 
@@ -59,13 +64,13 @@ Values are read once per process: the first read loads the rows of all plugins w
 
 Saving a tile stores only what differs from the value in effect, and nothing that equals its default: a setting left at its default follows a later change of the default. A setting set back to its default is stored as `nil`. Rows are never deleted. A `secret` setting is encrypted with the `database_cipher_key` of Redmine.
 
-Blank means the default, except for an `enum` that has `''` among its `values` (e.g. a menu entry hidden). A form sends every declared list of the tile empty first, so that a multiple select can be emptied.
+Blank is a value of its own for a text (`string`, `text`): what the field shows applies, also empty (e.g. no company name). For any other type blank means the default, except for a setting declared `blank: true` (e.g. a number left empty to switch a feature off) and a blank value of the `values` of an `enum` (e.g. `''` for a menu entry hidden, `' '` as thousands delimiter). A form sends every declared list of the tile empty first, so that a multiple select can be emptied, and every hash with a mark (`_form`), so that its fields can all be removed.
 
 ## Changing a Plugin to Extended Settings
 
-1. Register the tiles with the declaration of all settings of the plugin; split partials that mix topics.
+1. Write a tile class per tab or topic in `lib/settings_tiles/` with the declaration of all its settings, add `settings_tiles` to `loader.extends` in `init.rb`; split partials that mix topics. Remove `settings` from `init.rb`: the plugin registers no plugin settings with Redmine, "Configure" in the list of plugins leads to its tiles. Defaults belong in the declaration, the plugin needs no `config/settings.yml`.
 2. Extend `Additionals::ExtendedSettings`.
-3. Add a migration that takes over the plugin settings once: only values that differ from their default and are not stored yet. Name its class after the plugin, migrations of all plugins share one namespace:
+3. Add a migration that takes over the plugin settings once: only values that differ from their default and are not stored yet, internal values named with `internal:`. It reads the stored row itself, Redmine no longer knows the setting. Name its class after the plugin, migrations of all plugins share one namespace:
 
    ```ruby
    class ImportChecklistExtendedSettings < ActiveRecord::Migration[7.2]
@@ -79,9 +84,17 @@ Blank means the default, except for an `enum` that has `''` among its `values` (
    end
    ```
 
+   Redmine migrates plugins sorted by name: a plugin migrated before additionals (e.g. `additional_tags`) finds no table on the update that brings it. Its migration returns `unless table_exists? :additionals_settings`, the takeover of additionals then takes over the settings of additionals and of every plugin migrated before it. Every later plugin takes over in its own migration only: it runs after the older migrations of the plugin, a takeover by additionals before them would miss what they change.
+
+   An older migration of the plugin that changed its plugin settings uses `AdditionalsSetting.legacy_plugin_settings` and `write_legacy_plugin_settings` instead of `Setting.plugin_<id>`, which no longer exists.
+
 4. Point links to the former tabs (e.g. after saving an object of a list) to the tile: `extended_setting_path(plugin_id, :templates)`. Pages of a list use `extended_settings_title plugin_id, :templates, title` for their heading.
+
+## Changing Settings for a While
+
+`AdditionalsSetting.with_values plugin_id, changes { ... }` runs a block with settings of a plugin changed and restores them afterwards, e.g. for a task that needs features on. A plugin with extended settings changes them in `AdditionalsSetting` (declared ones typed, others as internal values), any other plugin in its plugin settings of Redmine.
 
 ## Tests
 
-- `with_plugin_settings` changes the declared settings of a plugin with extended settings in `AdditionalsSetting`, others in the plugin settings of Redmine.
-- `assert_settings_tiles_declare_their_fields plugin_id` (in a functional test of `AdditionalsSettingsController`) renders every tile of the plugin and fails for a field of its form that is not declared: saving a tile ignores an undeclared field without a hint.
+- `with_plugin_settings` changes the settings of a plugin with extended settings in `AdditionalsSetting`, of any other plugin in its plugin settings of Redmine.
+- `assert_settings_tiles_declare_their_fields plugin_id` (in a functional test of `AdditionalsSettingsController`) renders every tile of the plugin and fails for a field of its form that is not declared: saving a tile ignores an undeclared field without a hint. It fails as well for a plugin that still registers `settings` in `init.rb`.

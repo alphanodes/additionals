@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # The page of extended settings: the settings of plugins as tiles by topic,
-# each tile with a page of its own (see Additionals::SettingsTiles). A tile
+# each tile with a page of its own (see SettingsTiles). A tile
 # with settings saves them in AdditionalsSetting, only its own.
 class AdditionalsSettingsController < ApplicationController
   layout 'admin'
@@ -17,20 +17,30 @@ class AdditionalsSettingsController < ApplicationController
   # helpers added there later on to this controller, too)
   helper SettingsController._helpers
 
+  # Only the tiles of one topic (param topic) and of one plugin (param
+  # plugin), an unknown one filters nothing
   def index
-    @tiles = Additionals::SettingsTiles.all.group_by(&:topic)
+    tiles = SettingsTiles.all
+    @topic = tiles.map(&:topic).find { |topic| topic.to_s == params[:topic] }
+    tiles = tiles.select { |tile| tile.topic == @topic } if @topic
+    @plugins = tiles.to_set(&:plugin)
+    @plugin = params[:plugin] if @plugins.include? params[:plugin]
+    tiles = tiles.select { |tile| tile.plugin == @plugin } if @plugin
+    @tiles = tiles.group_by(&:topic)
   end
 
   def show
+    return redirect_to @tile.url if @tile.url
+
     @settings = form_values
   end
 
   def update
-    return render_404 unless @tile.form?
+    return render_404 if @tile.url || !@tile.form?
 
     schema = Additionals::SettingsSchema.new @tile.settings, settings_params
     if schema.valid?
-      AdditionalsSetting.write @tile.plugin, changed_values(schema)
+      save_changes changed_values(schema)
       flash[:notice] = l :notice_successful_update
       redirect_to extended_setting_path(@tile.plugin, @tile.key)
     else
@@ -43,13 +53,24 @@ class AdditionalsSettingsController < ApplicationController
   private
 
   def find_tile
-    @tile = Additionals::SettingsTiles.find params[:plugin_id], params[:id]
+    @tile = SettingsTiles.find params[:plugin_id], params[:id]
     render_404 if @tile.nil?
   end
 
   def settings_params
     settings = params[:settings]
     settings.respond_to?(:to_unsafe_h) ? settings.to_unsafe_h.symbolize_keys : {}
+  end
+
+  # Stores the changes, the tile may react on them (after_save) with a warning
+  def save_changes(changes)
+    before = effective_values
+    AdditionalsSetting.write @tile.plugin, changes
+    return if changes.empty?
+
+    after = effective_values
+    warning = @tile.after_save(changes.keys.index_with { |key| [before[key], after[key]] })
+    flash[:warning] = warning if warning.present?
   end
 
   # Only a value that differs from the one in effect is stored, and only one

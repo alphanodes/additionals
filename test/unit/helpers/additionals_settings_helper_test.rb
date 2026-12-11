@@ -22,4 +22,13 @@ class AdditionalsSettingsHelperTest < Additionals::HelperTest
 
     assert_select_in html, 'input[type=password][autocomplete=off]'
   end
+
+  # The list of plugins leads a plugin with extended settings to its tiles,
+  # any other to its settings of Redmine
+  def test_plugin_settings_path
+    view = build_redmine_view AdminController
+
+    assert_equal '/admin/extended_settings?plugin=additionals', view.plugin_settings_path(Redmine::Plugin.find(:additionals))
+    assert_equal '/settings/plugin/additionals_other', view.plugin_settings_path('additionals_other')
+  end
 end

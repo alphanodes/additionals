@@ -32,6 +32,7 @@ DEFINITIONS = {
 | `wide` | The field has the width of the form, with labels of its own |
 | `secret` | A token, key or password: `describe` leaves out its value, a form built from the settings never fills it in |
 | `topic` | The topic the setting belongs to, see [Extended Settings](extended-settings.md) |
+| `check` | Lambda with the given value and the schema, returns error messages of a rule the other options cannot state (e.g. the syntax of a YAML text) |
 
 Dashboard blocks declare these rules as methods instead of lambdas (see [Settings](dashboards.md#settings)). Lambdas get the schema: `schema[:key]` reads another setting (typed, with its default), `schema.context` the context it was built with.
 

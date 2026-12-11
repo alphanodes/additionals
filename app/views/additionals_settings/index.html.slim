@@ -1,15 +1,33 @@
 - content_for :header_tags do
   = stylesheet_link_tag 'additionals-tiles', plugin: 'additionals'
 
-= extended_settings_title
+- if @plugins.many?
+  .contextual
+    = form_tag extended_settings_path, method: :get do
+      - if @topic
+        = hidden_field_tag 'topic', @topic
+      => label_tag 'plugin', "#{l :label_plugins}:"
+      = select_tag 'plugin', extended_settings_plugin_options(@plugins, @plugin), onchange: 'this.form.submit();'
+
+/ Filtered, the breadcrumb leads back to all tiles
+- filter_title = extended_settings_filter_title
+- if filter_title
+  = extended_settings_title nil, nil, filter_title
+  - html_title l(:label_extended_settings), filter_title
+- else
+  = extended_settings_title
+  - html_title l(:label_extended_settings)
 
 - if @tiles.empty?
   p.nodata = l :label_no_data
 - @tiles.each do |topic, tiles|
   section.additionals-tiles-group
-    h3 = Additionals::SettingsTiles.topic_label topic
+    h3 = SettingsTiles.topic_label topic
     .additionals-tiles
       - tiles.each do |tile|
         = extended_settings_tile tile
 
-- html_title l(:label_extended_settings)
+- if @tiles.values.flatten.any?(&:on_defaults?)
+  p.additionals-tiles-legend
+    span.additionals-tiles-legend-sample
+    = l :label_settings_tiles_defaults_legend

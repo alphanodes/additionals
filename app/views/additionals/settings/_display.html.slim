@@ -52,19 +52,3 @@ fieldset.settings
                                        default_setting: Additionals.setting(:max_live_search_results)
     em.info
       = t :max_live_search_results_info
-
-fieldset.settings
-  legend = l :label_disabled_modules
-
-  p
-    = tag.label l(:label_disabled_modules)
-    = hidden_field_tag 'settings[disabled_modules][]', ''
-    - Redmine::AccessControl.available_project_modules_all.sort.each do |m|
-      label.block
-        - value = @settings[:disabled_modules].present? ? @settings[:disabled_modules].include?(m.to_s) : false
-        = check_box_tag 'settings[disabled_modules][]', m, value, id: nil
-        = l_or_humanize m, prefix: 'project_module_'
-
-    br
-    em.info
-      = l :disabled_modules_info

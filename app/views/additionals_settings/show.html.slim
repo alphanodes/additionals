@@ -1,3 +1,9 @@
+- content_for :header_tags do
+  = stylesheet_link_tag 'additionals-tiles', plugin: 'additionals'
+
+.contextual
+  = extended_settings_plugin_link @tile.plugin
+
 = extended_settings_title @tile.plugin, @tile.key
 
 - if @errors.present?
@@ -8,14 +14,10 @@
 
 - if @tile.form?
   = form_tag extended_setting_path(@tile.plugin, @tile.key), method: :patch do
-    / A multiple select left empty sends nothing: every list of the tile is
-    / sent empty first, the chosen values follow
-    - @tile.list_keys.each do |key|
-      = hidden_field_tag "settings[#{key}][]", '', id: nil
-    .box.tabular.settings
-      = render @tile.partial, settings: @settings
-    = submit_tag l(:button_save)
+    = extended_settings_fields @tile, render(@tile.partial, settings: @settings)
+    => submit_tag l(:button_save)
+    = link_to l(:button_cancel), extended_settings_path
 - else
   = render @tile.partial
 
-- html_title l(:label_extended_settings), Additionals::SettingsTiles.label(@tile)
+- html_title l(:label_extended_settings), SettingsTiles.label(@tile)

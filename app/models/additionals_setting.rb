@@ -100,7 +100,7 @@ class AdditionalsSetting < ApplicationRecord
       value = values.to_h.deep_stringify_keys.to_yaml
       return if Setting.where(name:).update_all(value:, updated_on: Time.current).positive?
 
-      Setting.insert({ name:, value:, updated_on: Time.current })
+      insert_setting name, value, Time.current
     end
 
     # Runs the block with settings of a plugin changed and restores them
@@ -254,10 +254,15 @@ class AdditionalsSetting < ApplicationRecord
       return if Setting.where(name: MARKER_SETTING).update_all(updated_on: changed_on).positive?
 
       # Not stored yet: a row of its own, past the validation of Redmine, which
-      # takes only names it knows. Migrations of Redmine and plugins in one
-      # process can keep the columns cached from before updated_on was added.
+      # takes only names it knows
+      insert_setting MARKER_SETTING, '', changed_on
+    end
+
+    # Migrations of Redmine and plugins in one process can keep the columns of
+    # the settings cached from before Redmine added updated_on
+    def insert_setting(name, value, updated_on)
       Setting.reset_column_information unless Setting.column_names.include? 'updated_on'
-      Setting.insert({ name: MARKER_SETTING, value: '', updated_on: changed_on })
+      Setting.insert({ name:, value:, updated_on: })
     end
   end
 end

@@ -110,7 +110,7 @@ The order of `additionals-select:close` and `additionals-select:select` is not f
 | `destroy(select)` | Removes the field of the library |
 | `menu({ anchor, entries, placeholder, onSelect, onClose })` | Opens a list of `entries` (`{ id, text }`) below `anchor` to pick one; it goes away after a choice, with Escape or a click outside |
 
-Every field carries the class `additionals-select-field` for styles that place or size it. Fields in content loaded later (dialogs, `render_async`) are set up as well, also when the library comes with that content. The list hangs at the body, lies above dialogs and follows the field when a container around it scrolls; its search takes the focus in modal dialogs too.
+Every field carries the class `additionals-select-field` for styles that place or size it. Fields in content loaded later (dialogs, `render_async`) are set up as well, also when the library comes with that content. The list hangs at the body, inside an open modal dialog at the dialog (a modal dialog of Redmine 7.1 lies above all of the page outside of it), and follows the field when a container around it scrolls; its search takes the focus in modal dialogs too. A `menu` opened from an anchor inside an open dialog opens in that dialog.
 
 The list opens with a click, Enter or the arrow down, not when the field only gets the focus (e.g. with Tab). Tab on an open list closes it and goes on to the next field, Backspace or Delete empty a closed single field with `allow_clear`. The search of a single field carries the name of the field and the marked entry for screen readers. A field follows its select: options appended or removed, values set and told by `change`, and `disabled`.
 

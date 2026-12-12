@@ -1,9 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
 
 // Lets the user reorder the child elements (e.g. rows of a tbody) by dragging
-// their handle, alike in Redmine 7.0 and 7.1, modeled on the sortable
-// controller of Redmine 7.1. The dragged element itself moves through the list
-// and follows the pointer, its slot shows where it lands. Escape puts it back.
+// their handle, alike in Redmine 7.0 and 7.1. While dragging, the element
+// floats with the pointer and a placeholder moves through the list to where it
+// lands; the element itself moves only once, on drop. So controllers inside it
+// (e.g. a chart of a dashboard block) connect again only then, not with every
+// slot it passes. Escape puts it back.
 //
 // Lists with the same group value exchange elements, e.g. the columns of a
 // dashboard. The list that receives an element dispatches
@@ -48,9 +50,7 @@ class AdditionalsSortableController extends Controller {
     event.preventDefault();
     this.drag = {
       item,
-      handle,
       from: this.element,
-      nextSibling: item.nextSibling,
       startX: event.clientX,
       startY: event.clientY,
       started: false,
@@ -68,26 +68,70 @@ class AdditionalsSortableController extends Controller {
     if (!drag.started) {
       if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < DRAG_THRESHOLD) { return; }
 
-      drag.started = true;
-      const rect = drag.handle.getBoundingClientRect();
-      drag.offsetX = drag.startX - rect.left;
-      drag.offsetY = drag.startY - rect.top;
-      drag.item.classList.add('additionals-sortable-item-dragging');
-      document.documentElement.classList.add('additionals-sortable-dragging');
+      this.start();
     }
     this.reposition();
     this.autoScroll();
   }
 
+  // Puts a placeholder of the size of the element in its place and lets the
+  // element float above the page
+  start() {
+    const { drag } = this;
+    const { item } = drag;
+    const rect = item.getBoundingClientRect();
+    drag.started = true;
+    drag.rect = rect;
+    drag.offsetX = drag.startX - rect.left;
+    drag.offsetY = drag.startY - rect.top;
+    drag.styles = new Map([item, ...item.children].map((element) => [element, element.getAttribute('style')]));
+    drag.placeholder = this.placeholderFor(item, rect);
+    item.before(drag.placeholder);
+
+    // the cells of a table row keep their width outside of the table
+    if (item.tagName === 'TR') {
+      const widths = Array.from(item.children).map((cell) => cell.getBoundingClientRect().width);
+      Array.from(item.children).forEach((cell, index) => {
+        Object.assign(cell.style, { boxSizing: 'border-box', width: `${widths[index]}px` });
+      });
+      Object.assign(item.style, { display: 'table', tableLayout: 'fixed' });
+    }
+    Object.assign(item.style, {
+      position: 'fixed',
+      boxSizing: 'border-box',
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      margin: '0',
+    });
+    item.classList.add('additionals-sortable-item-dragging');
+    document.documentElement.classList.add('additionals-sortable-dragging');
+  }
+
+  placeholderFor(item, rect) {
+    const placeholder = document.createElement(item.tagName);
+    placeholder.className = 'additionals-sortable-placeholder';
+    placeholder.style.height = `${rect.height}px`;
+    placeholder.style.margin = window.getComputedStyle(item).margin;
+    if (item.tagName === 'TR') {
+      const cell = document.createElement('td');
+      cell.colSpan = Array.from(item.children).reduce((sum, child) => sum + (child.colSpan || 1), 0);
+      placeholder.append(cell);
+    }
+    return placeholder;
+  }
+
   onPointerUp() {
-    const { item, from, nextSibling, started } = this.drag;
+    const { item, from, placeholder, started } = this.drag;
+    if (!started) {
+      this.finish();
+      return;
+    }
+
+    const list = placeholder.parentElement;
+    const moved = placeholder.previousElementSibling !== item && placeholder.nextElementSibling !== item;
+    if (moved) { placeholder.replaceWith(item); }
     this.finish();
-    if (!started) { return; }
-
-    const list = item.parentElement;
-    if (list === from && item.nextSibling === nextSibling) { return; }
-
-    this.dispatch('update', { target: list, detail: { item, from } });
+    if (moved) { this.dispatch('update', { target: list, detail: { item, from } }); }
   }
 
   onKeydown(event) {
@@ -95,18 +139,24 @@ class AdditionalsSortableController extends Controller {
   }
 
   cancel() {
-    const { item, from, nextSibling } = this.drag;
     this.finish();
-    from.insertBefore(item, nextSibling);
   }
 
   finish() {
     if (!this.drag) { return; }
 
+    const { item, placeholder, styles } = this.drag;
     cancelAnimationFrame(this.scrollFrame);
     this.scrollFrame = null;
-    this.drag.item.classList.remove('additionals-sortable-item-dragging');
-    this.drag.item.style.transform = '';
+    placeholder?.remove();
+    styles?.forEach((style, element) => {
+      if (style === null) {
+        element.removeAttribute('style');
+      } else {
+        element.setAttribute('style', style);
+      }
+    });
+    item.classList.remove('additionals-sortable-item-dragging');
     document.documentElement.classList.remove('additionals-sortable-dragging');
     document.removeEventListener('pointermove', this.onPointerMove);
     document.removeEventListener('pointerup', this.onPointerUp);
@@ -115,37 +165,33 @@ class AdditionalsSortableController extends Controller {
     this.drag = null;
   }
 
-  // Inserts the dragged element before the first other element whose middle
-  // is below the pointer
+  // Moves the placeholder before the first other element whose middle is
+  // below the pointer
   reposition() {
-    const { item, x, y } = this.drag;
-    const list = this.listAt(x, y) || item.parentElement;
+    const { item, placeholder, x, y } = this.drag;
+    const list = this.listAt(x, y) || placeholder.parentElement;
     const items = this.itemsOf(list).filter((element) => element !== item);
     const next = items.find((element) => {
       const rect = element.getBoundingClientRect();
       return y < rect.top + (rect.height / 2);
     });
     if (next) {
-      if (item.nextElementSibling !== next) { list.insertBefore(item, next); }
+      if (placeholder.nextElementSibling !== next) { list.insertBefore(placeholder, next); }
     } else if (items.length === 0) {
-      if (item.parentElement !== list) { list.appendChild(item); }
+      if (placeholder.parentElement !== list) { list.appendChild(placeholder); }
     } else {
       const last = items[items.length - 1];
-      if (last.nextElementSibling !== item) { last.after(item); }
+      if (last.nextElementSibling !== placeholder) { last.after(placeholder); }
     }
     this.followPointer();
   }
 
-  // Keeps the handle under the pointer, also when the element changes its
-  // width in another list. Lists without a group are vertical, there the
-  // element follows the pointer only up and down.
+  // Keeps the element under the pointer where it was taken. Lists without a
+  // group are vertical, there the element follows the pointer only up and down.
   followPointer() {
-    const { item, handle, x, y, offsetX, offsetY } = this.drag;
-    item.style.transform = '';
-    const rect = handle.getBoundingClientRect();
-    const dx = this.groupValue ? x - offsetX - rect.left : 0;
-    const dy = y - offsetY - rect.top;
-    item.style.transform = `translate(${dx}px, ${dy}px)`;
+    const { item, rect, x, y, offsetX, offsetY } = this.drag;
+    item.style.left = `${this.groupValue ? x - offsetX : rect.left}px`;
+    item.style.top = `${y - offsetY}px`;
   }
 
   listAt(x, y) {
@@ -157,7 +203,8 @@ class AdditionalsSortableController extends Controller {
 
   itemsOf(list) {
     const selector = list.dataset.additionalsSortableItemsValue;
-    return Array.from(list.children).filter((element) => !selector || element.matches(selector));
+    return Array.from(list.children)
+      .filter((element) => !element.classList.contains('additionals-sortable-placeholder') && (!selector || element.matches(selector)));
   }
 
   itemOf(handle, list) {

@@ -45,4 +45,4 @@ tbody data-controller='additionals-sortable' data-action='additionals-sortable:u
       td = line.name
 ```
 
-While dragging, `html` has the class `additionals-sortable-dragging` and the dragged element `additionals-sortable-item-dragging`.
+While dragging, the element floats above the page with the class `additionals-sortable-item-dragging`, `html` has the class `additionals-sortable-dragging`, and a placeholder of the class `additionals-sortable-placeholder` shows where the element lands. The element itself moves only on drop, so controllers inside it (e.g. a chart) connect again only once.

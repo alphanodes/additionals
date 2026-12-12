@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
-import { Application } from '@hotwired/stimulus';
+import { Application, Controller } from '@hotwired/stimulus';
 import AdditionalsSortableController from '../../../assets/javascripts/controllers/additionals_sortable_controller.js';
 
 const ROW_HEIGHT = 20;
@@ -8,10 +8,11 @@ const TOP = 100;
 let application;
 
 // jsdom has no layout: each item is a row of ROW_HEIGHT below the previous one
-// of its list from TOP on, a list of a group is a column of 100px
+// of its list from TOP on, a list of a group is a column of 100px. The dragged
+// item floats above the page, out of the rows.
 function layOut() {
-  document.querySelectorAll('[data-controller]').forEach((list, column) => {
-    Array.from(list.children).forEach((item, row) => {
+  document.querySelectorAll('[data-controller~="additionals-sortable"]').forEach((list, column) => {
+    Array.from(list.children).filter((element) => element.style.position !== 'fixed').forEach((item, row) => {
       item.getBoundingClientRect = () => ({ left: column * 100, top: TOP + (row * ROW_HEIGHT), width: 100, height: ROW_HEIGHT });
     });
   });
@@ -23,7 +24,7 @@ async function render(html) {
   await Promise.resolve();
 }
 
-const texts = (list = document.querySelector('[data-controller]')) => Array.from(list.children).map((item) => item.textContent);
+const texts = (list = document.querySelector('[data-controller~="additionals-sortable"]')) => Array.from(list.children).map((item) => item.textContent);
 const item = (text) => Array.from(document.querySelectorAll('li')).find((element) => element.textContent === text);
 const pointer = (type, target, x, y) => target.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }));
 
@@ -78,8 +79,43 @@ describe('AdditionalsSortableController', () => {
     const during = [document.documentElement.classList.contains('additionals-sortable-dragging'), item('One').classList.contains('additionals-sortable-item-dragging')];
     pointer('pointerup', document, 5, 135);
 
-    expect([during, document.documentElement.classList.contains('additionals-sortable-dragging'), item('One').style.transform])
-      .toEqual([[true, true], false, '']);
+    expect([during, document.documentElement.classList.contains('additionals-sortable-dragging'), item('One').getAttribute('style')])
+      .toEqual([[true, true], false, null]);
+  });
+
+  // a chart inside a dashboard block would be drawn again with every slot
+  it('keeps the dragged item in place while a placeholder moves to where it lands', async () => {
+    await render(list);
+    drag('One', 5, 155);
+
+    const placeholder = document.querySelector('.additionals-sortable-placeholder');
+
+    expect([texts(), placeholder.previousElementSibling.textContent, item('One').style.position])
+      .toEqual([['One', 'Two', 'Three', ''], 'Three', 'fixed']);
+
+    pointer('pointerup', document, 5, 155);
+
+    expect([texts(), document.querySelector('.additionals-sortable-placeholder')]).toEqual([['Two', 'Three', 'One'], null]);
+  });
+
+  it('connects the controllers inside the item again only once, on drop', async () => {
+    const connects = vi.fn();
+    application.register('probe', class extends Controller { connect() { connects(); } });
+    await render(`
+      <ul data-controller="additionals-sortable">
+        <li><span class="sort-handle"></span><span data-controller="probe"></span>One</li><li><span class="sort-handle"></span>Two</li><li><span class="sort-handle"></span>Three</li>
+      </ul>`);
+    await Promise.resolve();
+    connects.mockClear();
+
+    drag('One', 5, 135);
+    await Promise.resolve();
+    pointer('pointermove', document, 5, 155);
+    await Promise.resolve();
+    pointer('pointerup', document, 5, 155);
+    await Promise.resolve();
+
+    expect([texts(), connects.mock.calls.length]).toEqual([['Two', 'Three', 'One'], 1]);
   });
 
   it('puts the item back with Escape', async () => {

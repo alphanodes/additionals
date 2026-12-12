@@ -134,12 +134,20 @@ em.info a.external::after {
 }
 
 .additionals-sortable-item-dragging {
-  position: relative;
   z-index: 100;
   pointer-events: none;
   background-color: var(--oc-white);
   outline: 1px solid var(--oc-gray-4);
   box-shadow: 0 2px 6px rgb(var(--oc-black-rgb), 0.15);
+}
+
+/* where the dragged element lands */
+.additionals-sortable-placeholder:not(tr),
+tr.additionals-sortable-placeholder > td {
+  box-sizing: border-box;
+  background-color: var(--oc-gray-0);
+  outline: 1px dashed var(--oc-gray-5);
+  outline-offset: -1px;
 }
 
 /* Redmine 7.0 EOL: Redmine 7.1 keeps the browser from scrolling instead of

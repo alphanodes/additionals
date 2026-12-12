@@ -43,7 +43,7 @@ module SettingsTiles
                          attachments: :general,
                          notifications: :email,
                          mail_handler: :email,
-                         repositories: :repositories }.freeze
+                         repositories: :integrations }.freeze
 
   # The tile of a plugin with settings of Redmine, leading to them
   OtherPluginTile = Data.define :plugin, :label_text do

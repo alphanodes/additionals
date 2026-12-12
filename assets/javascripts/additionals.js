@@ -1,3 +1,21 @@
+// TODO(Redmine 7.0 EOL): remove. The filters and date fields of Redmine 7.0
+// pass datepickerOptions to the date picker of jQuery UI, which only a page
+// calling include_calendar_headers_tags defines, also for content it loads
+// later. Browsers choose a date natively and leave the options unused.
+if (typeof window.jQuery?.fn?.datepickerFallback === 'function' && !('datepickerOptions' in window)) {
+  window.datepickerOptions = {};
+}
+
+// Redmine marks a posted form as submitted and blocks any further submit of
+// it (addFormObserversForDoubleSubmit). A page the browser restores from its
+// back-forward cache keeps the mark, its form could never be sent again.
+// rails-ujs gives the disabled buttons of such a page back the same way.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) { return; }
+
+  document.querySelectorAll('form[data-submitted]').forEach((form) => form.removeAttribute('data-submitted'));
+});
+
 /* exported openExternalUrlsInTab */
 function openExternalUrlsInTab() {
   document.querySelectorAll('a.external').forEach(link => {

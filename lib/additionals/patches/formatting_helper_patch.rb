@@ -20,9 +20,11 @@ module Additionals
 
           return if @additionals_macro_list.none?
 
+          # the menu of the button is one of the select fields
           content_for :header_tags do
-            javascript_include_tag('additionals_macro_button', plugin: 'additionals') +
-              javascript_tag("additionalsMacroButton(#{@additionals_macro_list.to_json});")
+            safe_join [additionals_library_load(:select_fields),
+                       javascript_include_tag('additionals_macro_button', plugin: 'additionals'),
+                       javascript_tag("additionalsMacroButton(#{@additionals_macro_list.to_json});")]
           end
         end
       end

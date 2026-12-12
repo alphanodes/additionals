@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { Application } from '@hotwired/stimulus';
 import jQuery from 'jquery';
 import AdditionalsSelectController, {
@@ -17,6 +19,7 @@ import {
   hasSelectField,
   fieldElement,
   openField,
+  isListFixed,
   closeField,
   isOpen,
   pressField,
@@ -871,6 +874,22 @@ describe('AdditionalsSelectController', () => {
   });
 
   describe('list', () => {
+    // A modal dialog of Redmine 7.1 lies above all of the page that is not
+    // inside of it, the list in the window would not take clicks
+    it('opens the list inside an open dialog and placed in the window', async () => {
+      const select = await render('<dialog open><select data-controller="additionals-select"><option value="1">One</option></select></dialog>');
+      openField(select);
+
+      expect([listParent(select).tagName, isListFixed(select)]).toEqual(['DIALOG', true]);
+    });
+
+    it('opens the list at the body outside of a dialog', async () => {
+      const select = await render('<select data-controller="additionals-select"><option value="1">One</option></select>');
+      openField(select);
+
+      expect([listParent(select), isListFixed(select)]).toEqual([document.body, false]);
+    });
+
     it('shows all options of a long select', async () => {
       const options = Array.from({ length: 60 }, (_, index) => `<option value="${index}">Option ${index}</option>`).join('');
       const select = await render(`<select data-controller="additionals-select">${options}</select>`);
@@ -1250,30 +1269,28 @@ describe('AdditionalsSelectController', () => {
     });
   });
 
-  // Redmine Core sets up its jQuery UI tooltips when the page loads
-  describe('tooltips of Redmine', () => {
-    const openTooltips = () => Array.from(document.querySelectorAll('.ui-tooltip')).map((tooltip) => tooltip.textContent);
+  // The tooltip of a title, of Redmine 7.1 or for 7.0 that of additionals,
+  // which stands in for both here
+  describe('tooltips', () => {
+    const openTooltips = () => {
+      const tooltip = document.getElementById('additionals-tooltip');
+      return tooltip?.matches(':popover-open') ? [tooltip.textContent] : [];
+    };
 
-    beforeAll(async () => {
-      // jQuery UI extends the global jQuery, as the one of Core does
-      window.jQuery = jQuery;
-      window.$ = jQuery;
-      await import('jquery-ui/dist/jquery-ui.js');
-      jQuery.fx.off = true;
-      // setupHoverTooltips of Core (application-legacy.js)
-      window.setupHoverTooltips = (container) => {
-        jQuery(container || 'body').find('[title]:not(.no-tooltip)').tooltip({
-          show: { delay: 400 },
-          position: { my: 'center bottom-5', at: 'center top' },
-        });
-      };
+    beforeAll(() => {
+      window.jQuery = { fn: { tooltip() {} } };
+      window.setupHoverTooltips = () => {};
+      const globalEval = eval; // eslint-disable-line no-eval
+      globalEval(readFileSync(resolve(__dirname, '../../../assets/javascripts/additionals_tooltip.js'), 'utf-8'));
+    });
+
+    afterEach(() => {
+      window.AdditionalsTooltip.hide();
     });
 
     afterAll(() => {
-      delete window.$;
       delete window.jQuery;
       delete window.setupHoverTooltips;
-      jQuery.fx.off = false;
     });
 
     function renderMultiple() {
@@ -1288,13 +1305,15 @@ describe('AdditionalsSelectController', () => {
       Object.defineProperty(chosenElement(select, text).firstElementChild, 'scrollWidth', { value: 200 });
     }
 
-    function pointAt(select, text) {
+    // the tooltip shows after its delay
+    async function pointAt(select, text) {
       chosenElement(select, text).firstElementChild.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      await wait(400);
     }
 
     it('gives a whole chosen entry no tooltip, it would only repeat its text', async () => {
       const select = await renderMultiple();
-      pointAt(select, 'One');
+      await pointAt(select, 'One');
 
       expect([chosenElement(select, 'One').hasAttribute('title'), openTooltips()]).toEqual([false, []]);
     });
@@ -1303,7 +1322,7 @@ describe('AdditionalsSelectController', () => {
     it('gives an entry standing out in height only no tooltip', async () => {
       const select = await renderMultiple();
       Object.defineProperty(chosenElement(select, 'One').firstElementChild, 'scrollHeight', { value: 14 });
-      pointAt(select, 'One');
+      await pointAt(select, 'One');
 
       expect(chosenElement(select, 'One').hasAttribute('title')).toBe(false);
     });
@@ -1311,16 +1330,27 @@ describe('AdditionalsSelectController', () => {
     it('shows the whole text of a cut entry in the tooltip', async () => {
       const select = await renderMultiple();
       cut(select, 'One');
-      pointAt(select, 'One');
+      await pointAt(select, 'One');
 
       expect(openTooltips()).toEqual(['One']);
     });
 
-    // jQuery UI closes a tooltip on mouseleave only, which a removed element never fires
+    // the waiting tooltip took the title, it would come back as the tooltip of the browser
+    it('gives a cut entry no title again when the pointer moves inside of it', async () => {
+      const select = await renderMultiple();
+      cut(select, 'One');
+      const item = chosenElement(select, 'One');
+      item.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      item.firstElementChild.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: item }));
+
+      expect(item.hasAttribute('title')).toBe(false);
+    });
+
+    // a removed element never tells that the pointer left it
     it('closes the tooltip of a cut entry when it is removed', async () => {
       const select = await renderMultiple();
       cut(select, 'One');
-      pointAt(select, 'One');
+      await pointAt(select, 'One');
 
       expect(openTooltips()).toEqual(['One']);
 
@@ -1333,7 +1363,7 @@ describe('AdditionalsSelectController', () => {
     it('closes the tooltip of a cut entry when the field is cleared', async () => {
       const select = await renderMultiple();
       cut(select, 'Two');
-      pointAt(select, 'Two');
+      await pointAt(select, 'Two');
 
       expect(openTooltips()).toEqual(['Two']);
 
@@ -1351,7 +1381,7 @@ describe('AdditionalsSelectController', () => {
           <option value="7" selected>Kurt</option>
         </select>`);
       cut(select, 'Kurt');
-      pointAt(select, 'Kurt');
+      await pointAt(select, 'Kurt');
 
       expect(openTooltips()).toEqual(['Kurt']);
 
@@ -1366,7 +1396,7 @@ describe('AdditionalsSelectController', () => {
     it('closes the tooltip of a cut entry when the select leaves the page', async () => {
       const select = await renderMultiple();
       cut(select, 'One');
-      pointAt(select, 'One');
+      await pointAt(select, 'One');
 
       expect(openTooltips()).toEqual(['One']);
 
@@ -1599,6 +1629,18 @@ describe('AdditionalsSelectController', () => {
         pressKey(select, 'Escape');
 
         expect(document.activeElement).toBe(anchor);
+      });
+
+      // a modal dialog of Redmine 7.1 lies above all of the page outside of it
+      it('opens inside the dialog of its anchor and keeps its place in the window', () => {
+        document.body.innerHTML = '<dialog open><button id="anchor">open</button></dialog>';
+        const anchor = document.getElementById('anchor');
+        anchor.getBoundingClientRect = () => ({ left: 40, right: 70, top: 20, bottom: 50 });
+        const select = AdditionalsSelect.menu({ anchor, entries });
+        const field = fieldElement(select);
+
+        expect([field.parentElement.tagName, field.style.position, field.style.top, listParent(select).tagName])
+          .toEqual(['DIALOG', 'fixed', '50px', 'DIALOG']);
       });
 
       // a button near the right edge of the window opens the menu to its left

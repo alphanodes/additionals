@@ -209,6 +209,15 @@ describe('additionals_stimulus.js', () => {
       expect(label.title).toBe('Wiki pages (versions)');
     });
 
+    it('names nothing again when the pointer moves inside the text', () => {
+      room('scrollWidth', 300);
+      pointAt();
+      label.removeAttribute('title');
+      label.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: label }));
+
+      expect(label.hasAttribute('title')).toBe(false);
+    });
+
     it('keeps a title of its own', () => {
       label.title = 'Explanation';
       room('scrollHeight', 60);

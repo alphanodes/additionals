@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve as resolvePath } from 'path';
 import ClipboardFeedbackController from '../../../assets/javascripts/controllers/clipboard_feedback_controller.js';
 
 describe('ClipboardFeedbackController', () => {
@@ -195,6 +197,32 @@ describe('ClipboardFeedbackController', () => {
       ClipboardFeedbackController.prototype.showFeedback.call(ctx);
 
       expect(ctx.closeDropdown).toHaveBeenCalled();
+    });
+  });
+
+  describe('showTooltipFeedback', () => {
+    beforeAll(() => {
+      const globalEval = eval; // eslint-disable-line no-eval
+      globalEval(readFileSync(resolvePath(__dirname, '../../../assets/javascripts/additionals_tooltip.js'), 'utf-8'));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows the copied label as tooltip of the button for two seconds', () => {
+      vi.useFakeTimers();
+      document.body.innerHTML = '<button id="btn" title="Copy">Copy</button>';
+      const element = document.getElementById('btn');
+      const tooltip = () => document.getElementById('additionals-tooltip');
+
+      ClipboardFeedbackController.prototype.showTooltipFeedback.call({ element, copiedLabelValue: 'Copied' });
+
+      expect([tooltip().matches(':popover-open'), tooltip().textContent]).toEqual([true, 'Copied']);
+
+      vi.advanceTimersByTime(2000);
+
+      expect([tooltip().matches(':popover-open'), element.title]).toEqual([false, 'Copy']);
     });
   });
 });

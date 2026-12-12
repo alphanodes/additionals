@@ -301,10 +301,17 @@ module DashboardsHelper
       next if blocks_html.blank? && !can_sort &&
               (dashboard.content.full_width_group?(group) || columns_blank)
 
-      tag.div blocks_html, id: "list-#{group}", class: "block-receiver splitcontent#{group}"
+      tag.div blocks_html, id: "list-#{group}", class: "block-receiver splitcontent#{group}", data: dashboard_sort_data(can_sort)
     end
 
     safe_join groups
+  end
+
+  # The groups of a sortable layout exchange their blocks by drag and drop
+  def dashboard_sort_data(can_sort)
+    return {} unless can_sort
+
+    { controller: 'additionals-sortable', additionals_sortable_group_value: 'dashboard' }
   end
 
   # Renders the blocks

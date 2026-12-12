@@ -29,13 +29,11 @@ function scriptFunction(file, name, deps = {}) {
 }
 
 // Mock AdditionalsHelpers (normally provided by additionals_stimulus.js), its
-// tooltip helpers are the real ones
-const tooltipsAvailable = scriptFunction('additionals_stimulus.js', 'tooltipsAvailable');
+// tooltip helper is the real one
 globalThis.AdditionalsHelpers = {
   csrfToken: () => 'test-csrf-token',
   fetchJSON: vi.fn(),
-  tooltipsAvailable,
-  titleCutText: scriptFunction('additionals_stimulus.js', 'titleCutText', { tooltipsAvailable }),
+  titleCutText: scriptFunction('additionals_stimulus.js', 'titleCutText'),
 };
 
 // escapeHtml of additionals.js, where it is global
@@ -52,4 +50,15 @@ globalThis.sanitizeHTML = (str) => {
 // Polyfill Element.scrollIntoView (not implemented in jsdom)
 if (typeof Element.prototype.scrollIntoView !== 'function') {
   Element.prototype.scrollIntoView = function () {};
+}
+
+// Popovers (not implemented in jsdom): shown or hidden, and :popover-open
+if (typeof HTMLElement.prototype.showPopover !== 'function') {
+  const openPopovers = new WeakSet();
+  HTMLElement.prototype.showPopover = function () { openPopovers.add(this); };
+  HTMLElement.prototype.hidePopover = function () { openPopovers.delete(this); };
+  const { matches } = Element.prototype;
+  Element.prototype.matches = function (selector) {
+    return selector === ':popover-open' ? openPopovers.has(this) : matches.call(this, selector);
+  };
 }

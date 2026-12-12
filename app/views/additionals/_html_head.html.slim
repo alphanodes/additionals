@@ -11,6 +11,7 @@
 / Buttons of plugins in the wiki toolbar, registered from :header_tags, which
 / the layout renders after this head
 = javascript_include_tag 'additionals_wiki_toolbar', plugin: 'additionals'
+= javascript_include_tag 'additionals_tooltip', plugin: 'additionals'
 = javascript_include_tag 'additionals_stimulus', plugin: 'additionals'
 = javascript_include_tag 'top_menu_dropdown', plugin: 'additionals'
 = javascript_include_tag 'controllers/clipboard_feedback_controller', plugin: 'additionals', type: 'module'
@@ -22,6 +23,7 @@
 = javascript_include_tag 'controllers/additionals_secret_field_controller', plugin: 'additionals', type: 'module'
 = javascript_include_tag 'controllers/additionals_settings_dependency_controller', plugin: 'additionals', type: 'module'
 = javascript_include_tag 'controllers/additionals_select_controller', plugin: 'additionals', type: 'module'
+= javascript_include_tag 'controllers/additionals_sortable_controller', plugin: 'additionals', type: 'module'
 - if User.current.logged? && Additionals.setting?(:global_search)
   = stylesheet_link_tag 'global_search', plugin: 'additionals'
   = javascript_include_tag 'controllers/global_search_controller', plugin: 'additionals', type: 'module'

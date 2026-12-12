@@ -12,6 +12,16 @@ class AdditionalsWikiToolbarHelperTest < Additionals::HelperTest
     @issue = issues :issues_001
   end
 
+  # The menu of the macro button is a select field, also on a page without one
+  def test_heads_for_wiki_formatter_loads_the_select_fields_for_the_macro_button
+    redmine_view = build_redmine_view WikiController
+    with_settings text_formatting: 'common_mark' do
+      redmine_view.heads_for_wiki_formatter
+    end
+
+    assert_select_in redmine_view.content_for(:header_tags), 'script[src*=?]', 'tom-select'
+  end
+
   def test_wiki_textarea_tag_renders_the_textarea_with_its_toolbar
     with_settings text_formatting: 'common_mark' do
       html = @redmine_view.wiki_textarea_tag 'notes', 'Some text', preview_url: '/preview/notes'

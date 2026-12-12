@@ -106,6 +106,54 @@ em.info a.external::after {
 
 .icon-svg.disabled { stroke: var(--a-color-disabled); }
 
+/* Tooltip of additionals_tooltip.js, the look of the tooltip of Redmine 7.1
+   (.hover-tooltip) */
+.additionals-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  max-inline-size: 300px;
+  padding: 8px;
+  background: var(--oc-black);
+  color: var(--oc-white);
+  border-radius: 3px;
+  border: 0;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+/* the line breaks of HTML are those of its elements */
+.additionals-tooltip-html { white-space: normal; }
+
+/* Drag and drop of additionals_sortable_controller.js, alike the sortable
+   controller of Redmine 7.1 */
+.additionals-sortable-dragging {
+  cursor: move;
+  user-select: none;
+}
+
+.additionals-sortable-item-dragging {
+  position: relative;
+  z-index: 100;
+  pointer-events: none;
+  background-color: var(--oc-white);
+  outline: 1px solid var(--oc-gray-4);
+  box-shadow: 0 2px 6px rgb(var(--oc-black-rgb), 0.15);
+}
+
+/* Redmine 7.0 EOL: Redmine 7.1 keeps the browser from scrolling instead of
+   dragging on touch screens for every .sort-handle */
+[data-controller~='additionals-sortable'] .sort-handle {
+  touch-action: none;
+}
+
+/* the columns of a dashboard show where a block can go */
+.additionals-sortable-dragging .block-receiver {
+  border: 1px dashed var(--oc-gray-6);
+  margin-block-end: 20px;
+}
+
 /* async loading spinner (dashboard blocks) */
 svg.icon-svg.additionals-spin {
   transform-origin: center;
@@ -625,15 +673,6 @@ div.additionals-projects li.project.odd {
 }
 /* stylelint-enable selector-class-pattern */
 
-/* An instance can hold dozens of macros, so the list scrolls instead of running
-   past the window. The stacking order keeps it above the visual editor, whose
-   own popups sit at 1300. */
-ul.additionals-macro-menu {
-  z-index: 1400;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
 div.relation-list-header {
   background: #eee;
   font-weight: bold;
@@ -863,4 +902,25 @@ table.entity-list td.block_column pre {
    The context menu of Redmine 7.1 is a dropdown-content and needs no fix. */
 #context-menu:not(.dropdown-content) li a.submenu.icon {
   padding-inline-start: 8px;
+}
+
+/* Redmine 7.0 EOL: drop, copied from Redmine 7.1, which replaced the progress
+   bar of jQuery UI with the progress element, e.g. for the run of an import */
+progress {
+  appearance: none;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 3px;
+  background-color: var(--oc-white);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar { background-color: var(--oc-white); }
+progress::-webkit-progress-value { background-color: var(--oc-gray-2); }
+progress::-moz-progress-bar { background-color: var(--oc-gray-2); }
+
+#import-progress { position: relative; }
+
+#import-progress progress {
+  inline-size: 100%;
+  block-size: 2em;
 }

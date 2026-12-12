@@ -152,6 +152,11 @@ export function listParent(select) {
   return instanceOf(select).dropdown.parentElement;
 }
 
+// The list keeps its place in the window, as inside a modal dialog
+export function isListFixed(select) {
+  return instanceOf(select).dropdown.classList.contains('additionals-select-dropdown-fixed');
+}
+
 // The search of the field has the focus, the user types into it at once
 export function searchHasFocus(select) {
   return document.activeElement === searchField(select);

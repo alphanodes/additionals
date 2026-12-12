@@ -237,10 +237,8 @@ class AdditionalsChartSettingsController extends Controller {
       return;
     }
 
-    const $tile = typeof $ !== 'undefined' && $.fn.tooltip ? $(tile) : null;
-    if ($tile?.tooltip('instance')) {
-      $tile.tooltip('destroy');
-    }
+    // an open tooltip would give back the former title when it closes
+    window.AdditionalsTooltip?.release(tile);
     tile.classList.toggle('disabled', reason !== null);
     if (reason === null) {
       tile.removeAttribute('title');
@@ -248,7 +246,6 @@ class AdditionalsChartSettingsController extends Controller {
     }
 
     tile.title = reason;
-    $tile?.tooltip({ show: { delay: 400 }, position: { my: 'center bottom-5', at: 'center top' } });
   }
 }
 

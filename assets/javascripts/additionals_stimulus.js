@@ -1,30 +1,14 @@
 /* exported AdditionalsHelpers */
-/* global setupHoverTooltips */
-// Foundation for Stimulus controllers — provides shared helpers (CSRF, fetch),
-// plus a global hook that re-initializes Redmine's jQuery UI tooltips after
-// any DOM swap performed by our async controllers.
-
-function reinitTooltipsAfterAsyncSwap() {
-  if (typeof setupHoverTooltips === 'function') {
-    setupHoverTooltips();
-  }
-}
-
-document.addEventListener('remote-form:success', reinitTooltipsAfterAsyncSwap);
-document.addEventListener('render-async:load', reinitTooltipsAfterAsyncSwap);
-
-// Redmine gives elements with a title its jQuery UI tooltip, but only those on
-// the page when it loads (setupHoverTooltips of Core)
-function tooltipsAvailable() {
-  return typeof window.setupHoverTooltips === 'function' && Boolean(window.$?.fn?.tooltip);
-}
+// Foundation for Stimulus controllers: shared helpers (CSRF, fetch, cut
+// texts with their tooltip)
 
 // A text shown in full gets no tooltip, it would only repeat it. A cut one
 // gets its whole text, checked when the pointer comes as the room may change.
 // Cut means too wide; with lines, also shortened after some lines by CSS. Not
 // by default: padding lets e.g. a chosen entry of a select field stand out a
 // few pixels in height without hiding anything. An open tooltip took the
-// title until the pointer leaves.
+// title until the pointer leaves. Called when the pointer comes, before the
+// tooltip looks for a title.
 function titleCutText(element, { lines = false } = {}) {
   const text = element.firstElementChild || element;
   const overflows = (node) => node.scrollWidth > node.clientWidth || (lines && node.scrollHeight > node.clientHeight);
@@ -32,19 +16,18 @@ function titleCutText(element, { lines = false } = {}) {
   if (!cut || element.title || element.hasAttribute('aria-describedby')) { return; }
 
   element.title = text.textContent.trim();
-  if (!tooltipsAvailable()) { return; }
-
-  window.setupHoverTooltips(element.parentElement);
-  // the pointer is on the element already, the tooltip would wait for the next
-  window.$(element).tooltip('open');
 }
 
 // Elements marked with data-cut-title, e.g. labels shortened after two lines,
-// also those of blocks loaded after the page
-document.addEventListener('mouseover', (event) => {
+// also those of blocks loaded after the page. Captured at the window, so the
+// title is there before any tooltip looks for it, also before additionals
+// notes it in the capture at the document. A move inside the element is no coming: the
+// waiting tooltip took the title already, which would come back as the
+// tooltip of the browser.
+window.addEventListener('mouseover', (event) => {
   const element = event.target instanceof Element && event.target.closest('[data-cut-title]');
-  if (element) { titleCutText(element, { lines: true }); }
-});
+  if (element && !element.contains(event.relatedTarget)) { titleCutText(element, { lines: true }); }
+}, true);
 
 // Pending or finished loads of library assets, by URL
 const additionalsAssetLoads = new Map();
@@ -78,7 +61,6 @@ function loadAdditionalsAsset({ type, url }) {
 }
 
 window.AdditionalsHelpers = {
-  tooltipsAvailable,
   titleCutText,
 
   csrfToken() {

@@ -371,6 +371,19 @@
   min-width: 15em;
 }
 
+/* The list in a modal dialog of Redmine 7.1, placed in the window
+   (additionals_select_controller.js) */
+.additionals-select-dropdown-fixed {
+  position: fixed;
+}
+
+/* A menu opens from a toolbar, also from the visual editor in fullscreen,
+   whose own popups sit at 1300 */
+.additionals-select-menu-field,
+.additionals-select-menu-dropdown {
+  z-index: 1400;
+}
+
 /* Renderers of the select field controller (additionals_select_controller.js) */
 
 .additionals-select-contact {

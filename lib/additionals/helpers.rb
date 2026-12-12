@@ -27,6 +27,22 @@ module Additionals
               title: (issue.subject if shortened)
     end
 
+    # Data attributes of an element with a tooltip of HTML (additionals_tooltip.js),
+    # e.g. tag.span(hours, data: tooltip_html_data(render('week'), css_class: 'week-tooltip')).
+    # The HTML goes into the attribute as a plain String, which Rails escapes:
+    # a safe buffer would go in as it is, the browser would decode it and text
+    # escaped in it would become HTML of the tooltip.
+    #
+    # @param html [ActiveSupport::SafeBuffer] the content, escaped by the server
+    # @param css_class [String, nil] classes of the tooltip
+    # @param follow [Boolean] the tooltip follows the pointer
+    def tooltip_html_data(html, css_class: nil, follow: false)
+      data = { tooltip_html: String.new(html) }
+      data[:tooltip_class] = css_class if css_class
+      data[:tooltip_follow] = '' if follow
+      data
+    end
+
     # Placeholder for a macro whose record the current user cannot see.
     #
     # Used alike for a record that does not exist and one that is not visible,

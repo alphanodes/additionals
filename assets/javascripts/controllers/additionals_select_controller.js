@@ -552,6 +552,18 @@ function initLibrary(select, config) {
     onKeyDown.call(this, event);
   };
 
+  // The list hangs at the body. In a modal dialog of Redmine 7.1 (a native
+  // dialog in the top layer) it hangs at the dialog instead, everything
+  // outside of it lies below and takes no clicks. There it is placed in the
+  // window, so the dialog does not cut it off.
+  instance.on('dropdown_open', () => {
+    const parent = instance.wrapper.closest('dialog[open]') || document.body;
+    if (instance.dropdown.parentElement !== parent) {
+      parent.append(instance.dropdown);
+      instance.positionDropdown();
+    }
+  });
+
   // the list opens above the field where the window has no room below it but
   // above, as a native select does
   instance.hook('after', 'positionDropdown', () => {
@@ -559,8 +571,17 @@ function initLibrary(select, config) {
     const rect = instance.control.getBoundingClientRect();
     const below = window.innerHeight - rect.bottom;
     const above = dropdown.offsetHeight > below && rect.top > below;
+    // the library places it in the page, in the window it goes without scrolling
+    const inDialog = dropdown.parentElement !== document.body;
+    const scrollY = inDialog ? 0 : window.scrollY;
     dropdown.classList.toggle('additionals-select-dropup', above);
-    if (above) { dropdown.style.top = `${rect.top + window.scrollY - dropdown.offsetHeight}px`; }
+    dropdown.classList.toggle('additionals-select-dropdown-fixed', inDialog);
+    if (above) {
+      dropdown.style.top = `${rect.top + scrollY - dropdown.offsetHeight}px`;
+    } else if (inDialog) {
+      dropdown.style.top = `${rect.top + instance.control.offsetHeight}px`;
+    }
+    if (inDialog) { dropdown.style.left = `${rect.left}px`; }
   });
   instance.hook('after', 'refreshOptions', () => {
     if (instance.isOpen) { instance.positionDropdown(); }
@@ -707,12 +728,6 @@ function destroyLibrary(select) {
   Array.from(select.options).forEach((option) => { option.selected = values.includes(option.value); });
 }
 
-// jQuery UI hides a tooltip on mouseleave only, which a removed entry never
-// fires - its tooltip would stay on screen for good
-function closeTooltip(item) {
-  if (item && AdditionalsHelpers.tooltipsAvailable() && window.$(item).tooltip('instance')) { window.$(item).tooltip('close'); }
-}
-
 // The options of an added or removed node: itself or those of its group
 function optionsOf(node) {
   if (node.tagName === 'OPTION') { return [node]; }
@@ -762,7 +777,6 @@ class AdditionalsSelectController extends Controller {
     if (!this.instance) { return; }
 
     this.observer?.disconnect();
-    this.instance.control.querySelectorAll('[aria-describedby]').forEach(closeTooltip);
     this.element.removeEventListener('change', this.syncOnChange);
     // a search on its way asks nothing and takes no answer any longer
     this.field.gone = true;
@@ -832,17 +846,17 @@ class AdditionalsSelectController extends Controller {
     this.observer.observe(this.element, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   }
 
-  // Cut entries get their tooltip when the pointer comes, an open one is
-  // closed when its entry is removed (also by clearing the field) or replaced
-  // (an answer of the server with a chosen entry updates its option)
+  // Cut entries get their tooltip when the pointer comes, not on a move inside
+  // the entry. The tooltip closes itself when its entry leaves the page
+  // (removed, cleared or replaced by an answer of the server).
   followCutEntries() {
     const { instance } = this;
     instance.control.addEventListener('mouseover', (event) => {
       const item = event.target.closest('[data-value]');
-      if (item?.parentElement === instance.control) { AdditionalsHelpers.titleCutText(item); }
+      if (item?.parentElement === instance.control && !item.contains(event.relatedTarget)) {
+        AdditionalsHelpers.titleCutText(item);
+      }
     });
-    instance.on('item_remove', (value, item) => closeTooltip(item));
-    instance.hook('before', 'updateOption', (value) => closeTooltip(instance.getItem(value)));
   }
 
   /* Free input takes the typed text when the field is left. The library
@@ -949,15 +963,17 @@ function controllerFor(select) {
 }
 
 // Below +anchor+, starting at its left edge; where the window ends before the
-// container does, it ends at the right edge of the anchor instead
+// container does, it ends at the right edge of the anchor instead. Inside a
+// modal dialog it keeps its place in the window, as the dialog does.
 function placeBelow(container, anchor) {
   const rect = anchor.getBoundingClientRect();
   const width = container.offsetWidth;
   const left = rect.left + width > document.documentElement.clientWidth ? Math.max(0, rect.right - width) : rect.left;
+  const fixed = Boolean(container.closest('dialog[open]'));
   Object.assign(container.style, {
-    position: 'absolute',
-    left: `${left + window.scrollX}px`,
-    top: `${rect.bottom + window.scrollY}px`,
+    position: fixed ? 'fixed' : 'absolute',
+    left: `${left + (fixed ? 0 : window.scrollX)}px`,
+    top: `${rect.bottom + (fixed ? 0 : window.scrollY)}px`,
   });
 }
 
@@ -971,13 +987,15 @@ function menu({ anchor, entries, placeholder = '', onSelect, onClose } = {}) {
   select.multiple = true;
   select.className = 'additionals-select-menu';
   entries.forEach((entry) => select.append(new Option(entry.text, entry.id)));
-  document.body.append(select);
+  // a modal dialog of Redmine 7.1 lies above all of the page outside of it
+  (anchor?.closest('dialog[open]') || document.body).append(select);
 
   // the focus goes back where it was after Escape, not to the page
   const before = document.activeElement;
   const field = initLibrary(select, { placeholder, width: 'auto' });
   const { instance } = field;
   instance.wrapper.classList.add('additionals-select-menu-field');
+  instance.dropdown.classList.add('additionals-select-menu-dropdown');
   if (anchor) { placeBelow(instance.wrapper, anchor); }
 
   let done = false;

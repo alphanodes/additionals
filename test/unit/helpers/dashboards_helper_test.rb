@@ -149,6 +149,13 @@ class DashboardsHelperTest < Additionals::HelperTest
     assert_includes result, 'id="list-bottom"'
   end
 
+  def test_render_dashboard_groups_lets_the_groups_of_a_sortable_layout_exchange_blocks
+    dashboard = build_test_dashboard layout: {}, blocks: {}
+    group = parse_html render_dashboard_groups(dashboard, can_sort: true), 'div#list-left'
+
+    assert_equal %w[additionals-sortable dashboard], [group['data-controller'], group['data-additionals-sortable-group-value']]
+  end
+
   def test_block_select_tag_submits_through_stimulus
     # jQuery's .submit() calls the native form.submit(), which emits no submit
     # event and therefore bypasses the remote-form controller -- the block would

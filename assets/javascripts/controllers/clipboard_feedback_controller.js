@@ -45,25 +45,7 @@ class ClipboardFeedbackController extends Controller {
   }
 
   showTooltipFeedback() {
-    const original = this.element.getAttribute('title');
-    this.element.setAttribute('title', this.copiedLabelValue);
-
-    if (typeof $ !== 'undefined' && typeof $.fn.tooltip !== 'undefined') {
-      $(this.element).tooltip('destroy');
-      $(this.element).tooltip({ show: { delay: 400 }, position: { my: 'center bottom-5', at: 'center top' } });
-      $(this.element).trigger('mouseenter');
-    }
-
-    setTimeout(() => {
-      if (typeof $ !== 'undefined' && typeof $.fn.tooltip !== 'undefined') {
-        $(this.element).trigger('mouseleave');
-      }
-      this.element.setAttribute('title', original);
-      if (typeof $ !== 'undefined' && typeof $.fn.tooltip !== 'undefined') {
-        $(this.element).tooltip('destroy');
-        $(this.element).tooltip({ show: { delay: 400 }, position: { my: 'center bottom-5', at: 'center top' } });
-      }
-    }, 2000);
+    window.AdditionalsTooltip?.flash(this.element, this.copiedLabelValue, 2000);
   }
 
   showError() {

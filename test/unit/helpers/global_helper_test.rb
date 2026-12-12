@@ -12,6 +12,16 @@ class GlobalHelperTest < Additionals::HelperTest
     @redmine_view = build_redmine_view
   end
 
+  def test_tooltip_html_data_keeps_escaped_text_escaped_in_the_attribute
+    html = @redmine_view.safe_join ['<img src=x onerror=alert(1)>', @redmine_view.tag.br, 'Q1']
+    data = @redmine_view.tooltip_html_data html, css_class: 'week', follow: true
+    element = Nokogiri::HTML.fragment(@redmine_view.tag.span('8', data:)).at_css 'span'
+
+    attributes = %w[data-tooltip-html data-tooltip-class data-tooltip-follow].map { |name| element[name] }
+
+    assert_equal ['&lt;img src=x onerror=alert(1)&gt;<br>Q1', 'week', ''], attributes
+  end
+
   def test_macro_not_available_with_label_symbol
     html = @redmine_view.macro_not_available :label_user
 

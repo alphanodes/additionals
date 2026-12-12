@@ -104,6 +104,8 @@ class WelcomeControllerTest < Additionals::ControllerTest
     assert_select 'div#list-top'
     assert_select 'div#list-left'
     assert_select 'div#list-bottom', count: 0
+    # nothing to drag on a locked dashboard
+    assert_select 'div.block-receiver[data-controller]', count: 0
   end
 
   def test_empty_column_groups_skipped_when_both_empty_on_locked_dashboard

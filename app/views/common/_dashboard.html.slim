@@ -7,10 +7,6 @@
 
 = context_menu
 
-/ required for drap & drop work
-/ (this should always set, because to support new entries)
-- include_calendar_headers_tags
-
 / Blocks added without a page reload call the wiki toolbar for their text fields,
 / but cannot load its library themselves
 - heads_for_wiki_formatter if dashboard.layout_editable?
@@ -23,20 +19,14 @@
 javascript:
   $(function() {
     $('#block-select').val('');
-    $('.block-receiver').sortable({
-      connectWith: '.block-receiver',
-      tolerance: 'pointer',
-      handle: '.sort-handle',
-      start: function(event, ui){$(this).parent().addClass('dragging');},
-      stop: function(event, ui){$(this).parent().removeClass('dragging');},
-      update: function(event, ui){
-        // trigger the call on the list that receives the block only
-        if ($(this).find(ui.item).length > 0) {
-          $.post("#{escape_javascript _order_blocks_dashboard_path(@project, dashboard)}",
-                 { 'group': $(this).attr('id').replace(/^list-/, ''),
-                   'blocks': $.map($(this).children(), function(el){return $(el).attr('id').replace(/^block-/, '');})
-                 });
-        }
-      }
-    });
+  });
+  // the group that receives a block saves its order
+  document.addEventListener('additionals-sortable:update', function(event) {
+    var list = event.target;
+    if (!list.classList.contains('block-receiver')) { return; }
+
+    $.post("#{escape_javascript _order_blocks_dashboard_path(@project, dashboard)}",
+           { 'group': list.id.replace(/^list-/, ''),
+             'blocks': Array.from(list.children).map(function(el) { return el.id.replace(/^block-/, ''); })
+           });
   });

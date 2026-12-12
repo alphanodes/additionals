@@ -19,6 +19,31 @@ const globalEval = eval; // eslint-disable-line no-eval
 globalEval(scriptContent);
 
 describe('additionals.js', () => {
+  // Redmine blocks a posted form once it was submitted (data-submitted)
+  describe('page restored with back', () => {
+    const showPage = (persisted) => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+
+    afterEach(() => { document.body.innerHTML = ''; });
+
+    it('lets a form submitted before be sent again', () => {
+      document.body.innerHTML = '<form method="post" data-submitted="true"></form>';
+      showPage(true);
+
+      expect(document.querySelector('form').hasAttribute('data-submitted')).toBe(false);
+    });
+
+    it('keeps a freshly loaded page from sending a form twice', () => {
+      document.body.innerHTML = '<form method="post" data-submitted="true"></form>';
+      showPage(false);
+
+      expect(document.querySelector('form').hasAttribute('data-submitted')).toBe(true);
+    });
+  });
+
+  it('defines no options of the date picker without Redmine 7.0', () => {
+    expect('datepickerOptions' in window).toBe(false);
+  });
+
   describe('openExternalUrlsInTab', () => {
     beforeEach(() => {
       document.body.innerHTML = `

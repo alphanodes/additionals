@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 module AdditionalsRoutesHelper
+  # Gantt chart of a project: the one of a plugin that replaces Redmine's while it
+  # is active, otherwise Redmine's
+  def _project_gantt_chart_path(project, *)
+    if AdditionalsPlugin.active_gantt?
+      project_gantt_chart_path(project, *)
+    else
+      project_gantt_path(project, *)
+    end
+  end
+
   def _dashboards_path(project, *)
     if project
       project_dashboards_path(project, *)

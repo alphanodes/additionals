@@ -22,7 +22,8 @@
 - else
   div data-controller='additionals-tiles-search'
     = additionals_tiles_search placeholder: l(:label_extended_settings_search_placeholder,
-                                              example: l(:label_macro_plural))
+                                              example: l(:label_macro_plural)),
+                               autofocus: true
     - @tiles.each do |topic, tiles|
       section.additionals-tiles-group data-additionals-tiles-search-target='group'
         h3 = SettingsTiles.topic_label topic

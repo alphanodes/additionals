@@ -17,6 +17,7 @@ describe('AdditionalsTilesSearchController', () => {
       <div>
         <input type="search">
         <span class="hint" hidden>Enter opens: <strong></strong></span>
+        <span class="none" hidden>No data to display</span>
         <section data-group="core">
           <a class="tile" data-name="users">
             <span class="tile-label" data-additionals-tiles-search-target="label">Users</span>
@@ -25,7 +26,7 @@ describe('AdditionalsTilesSearchController', () => {
           <a class="tile" data-name="groups"><span class="tile-label" data-additionals-tiles-search-target="label">Groups &lt;b&gt;</span></a>
         </section>
         <section data-group="system">
-          <a class="tile" data-name="info"><span class="tile-label" data-additionals-tiles-search-target="label">Information</span></a>
+          <a class="tile" data-name="info" href="/admin/info#plugins"><span class="tile-label" data-additionals-tiles-search-target="label">Information</span></a>
         </section>
         <p class="nodata" hidden>No data to display</p>
       </div>`;
@@ -37,6 +38,8 @@ describe('AdditionalsTilesSearchController', () => {
     controller.emptyTarget = document.querySelector('.nodata');
     controller.hintTarget = document.querySelector('.hint');
     controller.hitNameTarget = document.querySelector('.hint strong');
+    controller.noneTarget = document.querySelector('.none');
+    controller.hasNoneTarget = true;
   });
 
   it('keeps the tiles matching the term, case insensitive', () => {
@@ -61,7 +64,7 @@ describe('AdditionalsTilesSearchController', () => {
     filter('user');
     filter('  ');
 
-    expect(document.querySelectorAll('[hidden]').length).toBe(2);
+    expect(document.querySelectorAll('[hidden]').length).toBe(3);
     expect(controller.emptyTarget.hidden).toBe(true);
   });
 
@@ -69,6 +72,19 @@ describe('AdditionalsTilesSearchController', () => {
     filter('nothing');
 
     expect([group('core').hidden, group('system').hidden, controller.emptyTarget.hidden]).toEqual([true, true, false]);
+    // announced by the live region of the search, hidden again with a match
+    expect(controller.noneTarget.hidden).toBe(false);
+
+    filter('info');
+
+    expect(controller.noneTarget.hidden).toBe(true);
+  });
+
+  it('keeps the link of a tile without settings as it is', () => {
+    filter('info');
+    filter('');
+
+    expect(tile('info').getAttribute('href')).toBe('/admin/info#plugins');
   });
 
   it('marks the matching part of the label as text', () => {
@@ -197,6 +213,15 @@ describe('AdditionalsTilesSearchController', () => {
       filter('orient');
 
       expect(controller.hitNameTarget.textContent).toBe('PDF » Orientation');
+    });
+
+    // A screen reader would announce a replaced text again on every key
+    it('keeps the name of the hint while the match stays the same', () => {
+      filter('orient');
+      const name = controller.hitNameTarget.firstChild;
+      filter('orienta');
+
+      expect(controller.hitNameTarget.firstChild).toBe(name);
     });
   });
 });

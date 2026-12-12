@@ -500,25 +500,29 @@ module Additionals
     # The search field of tiles (additionals-tiles-search controller) with the
     # hint that Enter opens the only match. The element with the controller,
     # the tiles with their labels, groups and the note without a match are
-    # the caller's (targets tile, label, group, empty).
-    def additionals_tiles_search(placeholder:)
+    # the caller's (targets tile, label, group, empty). autofocus only where
+    # the search is what the page is for, not in a block of a dashboard.
+    def additionals_tiles_search(placeholder:, autofocus: false)
       field = search_field_tag 'tiles_search', nil,
                                class: 'additionals-tiles-search-field livesearch',
                                placeholder:,
                                'aria-label': l(:label_search),
                                autocomplete: 'off',
-                               autofocus: true,
+                               autofocus:,
                                data: { additionals_tiles_search_target: 'input',
                                        action: 'input->additionals-tiles-search#filter ' \
                                                'keydown.enter->additionals-tiles-search#open' }
       # Live region present from the start: a screen reader announces the
-      # hint when it shows, not when the region itself appears
-      hint = tag.span 'aria-live': 'polite' do
-        tag.span class: 'additionals-tiles-search-hint', hidden: true,
-                 data: { additionals_tiles_search_target: 'hint' } do
-          safe_join [l(:label_tiles_search_enter_opens), ' ',
-                     tag.strong(data: { additionals_tiles_search_target: 'hitName' })]
-        end
+      # hint when it shows, not when the region itself appears, as a whole
+      # also when only the name changes, and a search without a match
+      hint = tag.span 'aria-live': 'polite', 'aria-atomic': true do
+        safe_join [tag.span(class: 'additionals-tiles-search-hint', hidden: true,
+                            data: { additionals_tiles_search_target: 'hint' }) do
+                     safe_join [l(:label_tiles_search_enter_opens), ' ',
+                                tag.strong(data: { additionals_tiles_search_target: 'hitName' })]
+                   end,
+                   tag.span(l(:label_no_data), class: 'hidden-for-sighted', hidden: true,
+                                               data: { additionals_tiles_search_target: 'none' })]
       end
 
       safe_join [tag.div(safe_join([field, hint]), class: 'additionals-tiles-search'),

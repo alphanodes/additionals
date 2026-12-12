@@ -59,11 +59,15 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     get :index
 
     assert_select '[data-controller=additionals-tiles-search]' do
-      assert_select 'input.additionals-tiles-search-field.livesearch[autofocus][placeholder=?][aria-label=?]',
+      assert_select 'input.additionals-tiles-search-field.livesearch[autofocus]' \
+                    '[data-additionals-tiles-search-target=input][data-action=?][placeholder=?][aria-label=?]',
+                    'input->additionals-tiles-search#filter keydown.enter->additionals-tiles-search#open',
                     I18n.t(:label_extended_settings_search_placeholder, example: I18n.t(:label_macro_plural)),
                     I18n.t(:label_search)
-      assert_select '[aria-live=polite] .additionals-tiles-search-hint[hidden] ' \
-                    'strong[data-additionals-tiles-search-target=hitName]'
+      assert_select '[aria-live=polite][aria-atomic=true]' do
+        assert_select '.additionals-tiles-search-hint[hidden] strong[data-additionals-tiles-search-target=hitName]'
+        assert_select '.hidden-for-sighted[hidden][data-additionals-tiles-search-target=none]', text: I18n.t(:label_no_data)
+      end
       assert_select 'section.additionals-tiles-group[data-additionals-tiles-search-target=group]'
       assert_select 'a.additionals-tile[data-additionals-tiles-search-target=tile][href=?]',
                     '/admin/extended_settings/additionals/test_wiki' do |tile|
@@ -174,6 +178,7 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
       assert_select 'p', text: I18n.t(:label_settings_tiles_related)
       assert_select 'a.additionals-tile-related', count: SettingsTiles.related(TILES.find('additionals', :test_wiki)).size
       assert_select 'a.additionals-tile-related:first-child[href=?]', '/settings?tab=projects'
+      assert_select 'a[data-additionals-tiles-search-settings]', count: 0
       assert_select 'a.additionals-tile-related[href=?]', '/admin/extended_settings/additionals/disabled_modules' do
         assert_select '.additionals-tile-plugin'
       end

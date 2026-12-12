@@ -4,11 +4,14 @@ module Additionals
   # The names of the settings of Redmine on a tab of its settings, for the
   # search of the extended settings. Redmine has no list of them: they are read
   # from the source of the partial of the tab, a field of a setting helper of
-  # Redmine (setting_select :login_required, label: ...) or a legend naming a
-  # setting (l(:setting_issue_list_default_columns)). A field without a name of
-  # its own (label: false) or with one built at runtime is left out.
+  # Redmine (setting_select :login_required, label: ...), a label of Redmine
+  # (setting_label :favicon) or a label right before a field without one of
+  # its own (default query), or a legend naming a setting
+  # (l(:setting_issue_list_default_columns)). A field with a name built at
+  # runtime or without one is left out.
   module RedmineSettingNames
-    FIELD = /setting_(?:select|multiselect|text_field|textarea|check_box|password_field)\s*\(?\s*:(\w+)(.*?)%>/m
+    FIELD = /setting_(?:select|multiselect|text_field|textarea|check_box|password_field|label)\s*\(?\s*:(\w+)(.*?)%>/m
+    LABEL_BEFORE = %r{<label>\s*<%=\s*l\(\s*:(\w+)\s*\)\s*%>\s*</label>\s*<%=\s*setting_\w+\s*\(?\s*:(\w+)}
     # A symbol or a text as is, false or a name built at runtime as nil
     LABEL = /(?::label\s*=>|\blabel:)\s*(?::(\w+)|'([^'#]*)'|"([^"#]*)"|\S)/
     NAMED = /\bl\(\s*:setting_(\w+)\s*\)/
@@ -41,6 +44,7 @@ module Additionals
           label = field_label key, options
           found[key.to_sym] ||= label if label
         end
+        source.scan(LABEL_BEFORE).each { |label, key| names[key.to_sym] ||= label.to_sym }
         source.scan(NAMED).flatten.each { |key| names[key.to_sym] ||= :"setting_#{key}" if setting? key }
         names.select { |key, _label| setting? key }
       end

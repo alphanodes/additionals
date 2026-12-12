@@ -12,7 +12,7 @@ module AdditionalsSettingsHelper
   # A tile of the page of extended settings: its icon and label, and a small
   # icon with the name of the plugin that provides it as tooltip (none for a
   # tab of Redmine). related: smaller, below a page of settings, without the
-  # grey of a tile on its defaults
+  # grey of a tile on its defaults and without the settings for a search
   def extended_settings_tile(tile, related: false)
     content = safe_join [tag.span(sprite_icon(tile.icon || 'settings', plugin: tile.icon_plugin), class: 'additionals-tile-icon'),
                          tag.span(SettingsTiles.label(tile), class: 'additionals-tile-label',
@@ -23,7 +23,7 @@ module AdditionalsSettingsHelper
                     ('additionals-tile-related' if related),
                     ('additionals-tile-default' if !related && tile.on_defaults?)],
             data: { additionals_tiles_search_target: 'tile',
-                    additionals_tiles_search_settings: tile.search_entries.presence&.to_json }
+                    additionals_tiles_search_settings: (tile.search_entries.presence&.to_json unless related) }
   end
 
   # The styles of the tiles in the head of the page and, with anchor, the

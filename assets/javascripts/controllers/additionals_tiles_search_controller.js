@@ -9,7 +9,7 @@ import { Controller } from '@hotwired/stimulus';
 // of { key, label }): from two characters on a matching setting keeps its
 // tile, lists the setting on it and lets the tile lead to the field.
 class AdditionalsTilesSearchController extends Controller {
-  static targets = ['input', 'tile', 'label', 'group', 'empty', 'hint', 'hitName'];
+  static targets = ['input', 'tile', 'label', 'group', 'empty', 'hint', 'hitName', 'none'];
 
   // Matching settings listed on a tile, more are noted with an ellipsis
   static MAX_SETTINGS = 3;
@@ -31,6 +31,9 @@ class AdditionalsTilesSearchController extends Controller {
       group.hidden = !this.tileTargets.some((tile) => !tile.hidden && group.contains(tile));
     });
     this.emptyTarget.hidden = this.tileTargets.some((tile) => !tile.hidden);
+    if (this.hasNoneTarget) {
+      this.noneTarget.hidden = this.emptyTarget.hidden;
+    }
     this.showHit();
   }
 
@@ -64,7 +67,11 @@ class AdditionalsTilesSearchController extends Controller {
     const hit = this.hit();
     this.tileTargets.forEach((tile) => tile.classList.toggle('additionals-tiles-search-hit', tile === hit));
     this.hintTarget.hidden = !hit;
-    this.hitNameTarget.textContent = hit ? AdditionalsTilesSearchController.hitName(hit) : '';
+    // Unchanged text stays: a screen reader would announce it again
+    const name = hit ? AdditionalsTilesSearchController.hitName(hit) : '';
+    if (this.hitNameTarget.textContent !== name) {
+      this.hitNameTarget.textContent = name;
+    }
   }
 
   static hitName(tile) {
@@ -100,11 +107,12 @@ class AdditionalsTilesSearchController extends Controller {
   }
 
   // Lists the matching settings below the label and leads the tile to the
-  // first of them; without any the tile is as rendered again
+  // first of them; without any the tile is as rendered again. A tile without
+  // settings keeps its link as it is (with an anchor of its own).
   static showSettings(tile, settings, term) {
     tile.querySelector('.additionals-tiles-search-settings')?.remove();
     const href = tile.getAttribute('href');
-    if (href) {
+    if (href && tile.dataset.additionalsTilesSearchSettings) {
       const base = href.split('#')[0];
       tile.setAttribute('href', settings.length ? `${base}#setting-${settings[0].key}` : base);
     }

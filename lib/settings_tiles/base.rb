@@ -4,16 +4,16 @@ module SettingsTiles
   # A tile of the extended settings: what a plugin showed as a tab of its
   # settings. A subclass in lib/settings_tiles/ of its plugin declares it:
   #
-  #   class IssueSlaTile < Base
-  #     key :sla
-  #     label :label_issue_sla
+  #   class IssueReminderTile < Base
+  #     key :reminders
+  #     label :label_issue_reminders
   #     topic :issues
-  #     icon 'report', plugin: 'additionals'
+  #     icon 'bell'
   #
-  #     setting :sla_beginning_of_workday, type: :string, required: true, default: '09:00'
+  #     setting :reminder_days, type: :integer, required: true, default: 3
   #   end
   #
-  # Its partial is reporting/settings/_sla.html.slim (see partial).
+  # Its partial is my_plugin/settings/_reminders.html.slim (see partial).
   #
   # The plugin of a tile is the one whose directory holds its file: its
   # settings are stored for that plugin. Settings use the format of
@@ -76,7 +76,7 @@ module SettingsTiles
       end
 
       # The partial of the tile: by convention <plugin>/settings/<key>, the
-      # plugin without its prefix redmine_ (reporting/settings/sla); none for
+      # plugin without its prefix redmine_ (my_plugin/settings/reminders); none for
       # a tile with url. Declared only where it differs.
       def partial(*value)
         return self.partial_value = value.first unless value.empty?
@@ -107,7 +107,7 @@ module SettingsTiles
 
       # The default columns and totals of a list as the partial
       # additionals/settings_list_defaults shows them, e.g. list_defaults
-      # :password, columns: %w[name updated_on]; totals: false for a list
+      # :entry, columns: %w[name updated_on]; totals: false for a list
       # without
       def list_defaults(type, columns:, totals: true)
         setting :"#{type}_list_defaults", type: :hash, label: :additionals_query_list_defaults,
@@ -133,9 +133,11 @@ module SettingsTiles
         label.is_a?(Symbol) ? I18n.t(label) : label&.to_s
       end
 
-      # The names of the settings to find them by, each once
+      # The names of the settings to find them by, each once; a setting that
+      # does not exist in the context (if:) is not on the form
       def search_entries
-        entries = settings.keys.filter_map { |key| (label = setting_label key) && { key:, label: } }
+        keys = Additionals::SettingsSchema.new(settings).available_keys
+        entries = keys.filter_map { |key| (label = setting_label key) && { key:, label: } }
         entries.uniq! { |entry| entry[:label] }
         entries
       end

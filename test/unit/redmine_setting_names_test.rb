@@ -20,8 +20,8 @@ class RedmineSettingNamesTest < Additionals::TestCase
 
   # A field is named as Redmine labels it: setting_<name>, or its label: as
   # locale key; a legend naming a setting names it too. Without a name of
-  # its own (label: false, a name built at runtime) or as a locale key
-  # without a setting, nothing is found.
+  # its own (label: false), unless a label stands right before it, or with a
+  # name built at runtime, or a locale key without a setting is not found.
   def test_names_as_redmine_labels_the_fields
     display = NAMES.names 'settings/display'
     issues = NAMES.names 'settings/issues'
@@ -29,7 +29,7 @@ class RedmineSettingNamesTest < Additionals::TestCase
 
     assert_equal %i[setting_date_format label_theme], display.values_at(:date_format, :ui_theme)
     assert_equal :setting_issue_list_default_columns, issues[:issue_list_default_columns]
-    assert_not_includes issues.keys, :default_issue_query
+    assert_equal :label_default_query, issues[:default_issue_query]
     assert_not_includes issues.keys, :parent_issue_dates
     assert_not_includes mail_handler.keys, :mail_handler_enable_regex_delimiters
     assert_not_includes mail_handler.keys, :mail_handler_enable_regex

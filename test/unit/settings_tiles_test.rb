@@ -29,8 +29,10 @@ class SettingsTilesTest < Additionals::TestCase
 
     assert_equal [nil, :redmine_projects, { controller: '/settings', action: 'index', tab: :projects }],
                  [tiles.first.plugin, tiles.first.key, tiles.first.url]
-    assert_equal(SettingsController.helpers.administration_settings_tabs.size,
-                 TILES.all.count { |tile| tile.plugin.nil? })
+    # A tab another plugin adds has no topic, no tile
+    tabs = SettingsController.helpers.administration_settings_tabs.to_set { |tab| tab[:name].to_sym }
+
+    assert_equal tabs & TILES::REDMINE_TAB_TOPICS.keys, TILES.all.to_set { |tile| tile.tab if tile.plugin.nil? }.delete(nil)
   end
 
   # Tiles that complement the same tab of Redmine belong together, also
@@ -50,14 +52,16 @@ class SettingsTilesTest < Additionals::TestCase
   end
 
   # A setting is named as its form shows it: the declared label, or by
-  # convention label_<setting>; the search finds each name once
+  # convention label_<setting>; the search finds each name once and no
+  # setting that does not exist in the context (if:)
   def test_names_of_the_settings
     TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'x',
                                          settings: { issue_status_x: { type: :list, label: :label_issue_status_change },
                                                      issue_status_y: { type: :string, label: :label_issue_status_change },
                                                      new_ticket_message: { type: :text },
                                                      service_url: { type: :string, label: 'URL' },
-                                                     internal_marker: { type: :string } }
+                                                     internal_marker: { type: :string },
+                                                     hidden_url: { type: :string, label: 'Hidden', if: ->(_schema) { false } } }
     tile = TILES.find 'test_plugin', :wiki
 
     labels = %i[issue_status_x new_ticket_message service_url internal_marker].map { |key| tile.setting_label key }

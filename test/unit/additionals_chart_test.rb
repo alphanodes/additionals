@@ -45,6 +45,12 @@ class AdditionalsChartTest < Additionals::HelperTest
     assert_includes Nokogiri::HTML.fragment(html).at_css('.additionals-key-figure')['class'], 'key-figure-alert'
   end
 
+  def test_key_figures_mark_a_figure_to_check
+    html = render_key_figures [{ label: 'Warnings', value: '5', warning: true }]
+
+    assert_includes Nokogiri::HTML.fragment(html).at_css('.additionals-key-figure')['class'], 'key-figure-warning'
+  end
+
   def test_key_figures_mark_a_goal_reached
     html = render_key_figures [{ label: 'Reached', value: '104 %', success: true }]
 

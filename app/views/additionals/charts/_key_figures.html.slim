@@ -1,11 +1,14 @@
-/ Key figures above a chart, each { label:, value:, note:, alert:, success:, title: };
-/ an alert marks the figure that needs attention, success a goal reached, a
+/ Key figures above a chart, each { label:, value:, note:, alert:, warning:, success:, title: };
+/ an alert marks the figure that needs attention, a warning one to check, success a goal reached, a
 / title explains it on hover. A label a page shortens by CSS shows in full on
 / hover (data-cut-title).
 - if figures.any?
   .additionals-key-figures
     - figures.each do |figure|
-      div[class=['additionals-key-figure', ('key-figure-alert' if figure[:alert]), ('key-figure-success' if figure[:success])]
+      div[class=['additionals-key-figure',
+                 ('key-figure-alert' if figure[:alert]),
+                 ('key-figure-warning' if figure[:warning]),
+                 ('key-figure-success' if figure[:success])]
           title=figure[:title]]
         .key-figure-label data-cut-title=true = figure[:label]
         .key-figure-value = figure[:value]

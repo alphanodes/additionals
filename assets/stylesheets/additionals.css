@@ -616,6 +616,10 @@ div.additionals-projects li.project.odd {
   border-left-color: var(--a-color-alert);
 }
 
+.additionals-key-figure.key-figure-warning {
+  border-left-color: var(--oc-orange-6);
+}
+
 .additionals-key-figure.key-figure-success {
   border-left-color: var(--a-color-success);
 }

@@ -33,6 +33,7 @@ end
 | `setting` | A setting of the tile, declared as for [Settings Schema](settings-schema.md). Without settings the tile shows its partial without a form (a list of objects) |
 | `list_defaults` | The default columns and totals of a list as the partial `additionals/settings_list_defaults` shows them: `list_defaults :password, columns: %w[name updated_on]` (`totals: false` without totals, `list_default_totals` for totals only) |
 | `icon` | Icon of the sprite of Redmine, of a plugin with `plugin:` |
+| `redmine_settings` | The tab of the settings of Redmine the tile complements, by its name (`redmine_settings :projects`), see below |
 
 What depends on the data is a class method: `available?` (the tile shows only while true, e.g. a quick start), `in_use?` (a tile that also manages records is set up once there are some, so it no longer shows grey as one with all settings on their defaults) and `after_save(changes)` (the changes of a save as `{ key => [old, new] }`, returns a warning to show or nil, e.g. to rebuild data).
 
@@ -43,6 +44,10 @@ The plugin of a tile is the one whose directory holds the file: its settings are
 Every setting has a name: the `label:` of its declaration (a locale key or a text), by convention the locale key `label_<setting>`. The form helpers (`additionals_settings_checkbox`, ...) label a field with it, error messages of a save and the search use it, so a partial passes no `label:` of its own. A setting that is part of another one (e.g. the statuses of a rule) carries the name of that one; a field without a label of its own (e.g. columns of a list) is named after the text that introduces it on the form, e.g. the legend of its fieldset.
 
 The search above the tiles filters them by their label while typing and, from two characters on, by the names of their settings: a tile kept by a setting lists it and leads to its field (`#setting-<key>`), which its page marks and focuses. With a single tile left, Enter opens it. The search is the Stimulus controller `additionals-tiles-search` (helper `additionals_tiles_search`), usable for other tiles as well.
+
+## Redmine and Related Settings
+
+The tabs of the settings of Redmine are tiles as well ("Redmine: Projects"), first in their topic (`SettingsTiles::REDMINE_TAB_TOPICS`), without the icon of a plugin; they lead to the tab. A tile that complements a tab declares it with `redmine_settings`. Below its page, "Need more settings?" lists that tab and the other tiles that complement it, across topics and plugins (`SettingsTiles.related`); the tab of Redmine lists the tiles below its own form (`SettingsHelperPatch`, which renders the partial of the tab unchanged within one of additionals). The breadcrumb of a tile names its topic and leads to the tiles of the topic.
 
 ## Topics
 

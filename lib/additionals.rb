@@ -239,6 +239,7 @@ module Additionals
                           ReportsController
                           Setting
                           SettingsController
+                          SettingsHelper
                           Principal
                           Query
                           QueryFilter

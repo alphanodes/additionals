@@ -29,7 +29,7 @@ module SettingsTiles
 
     class_attribute :key_value, :label_value, :label_with_plugin_name, :topic_value, :topic_label_value,
                     :icon_value, :icon_plugin_value, :partial_value, :url_value, :plugin_value,
-                    instance_writer: false
+                    :redmine_settings_value, instance_writer: false
     class_attribute :settings_definitions, instance_writer: false, default: {}.freeze
 
     class << self
@@ -88,6 +88,13 @@ module SettingsTiles
       # A page of its own the tile leads to, as path or route hash
       def url(*value)
         value.empty? ? url_value : self.url_value = value.first
+      end
+
+      # The tab of the settings of Redmine the tile complements, by its name
+      # (e.g. projects): pages of both lead to each other, see
+      # SettingsTiles.related
+      def redmine_settings(*value)
+        value.empty? ? redmine_settings_value : self.redmine_settings_value = value.first.to_sym
       end
 
       def setting(name, **definition)

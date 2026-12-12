@@ -1,0 +1,4 @@
+/ A tab of the settings of Redmine with the tiles that complement it, see
+/ SettingsHelperPatch
+= render partial: tab[:redmine_partial], locals: { tab: }
+= render 'additionals_settings/related_tiles', tiles: SettingsTiles.complementing(tab[:name])

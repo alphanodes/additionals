@@ -1,3 +1,4 @@
+- @additionals_tiles_css = true
 - content_for :header_tags do
   = stylesheet_link_tag 'additionals-tiles', plugin: 'additionals'
 
@@ -21,5 +22,7 @@
   = javascript_include_tag 'controllers/additionals_setting_anchor_controller', plugin: 'additionals', type: 'module'
 - else
   = render @tile.partial
+
+= render 'related_tiles', tiles: SettingsTiles.related(@tile)
 
 - html_title l(:label_extended_settings), SettingsTiles.label(@tile)

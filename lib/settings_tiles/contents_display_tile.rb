@@ -5,6 +5,7 @@ module SettingsTiles
     key :display
     label :label_settings_tile_contents_display
     topic :display
+    redmine_settings :display
 
     setting :account_login_bottom, type: :text
     setting :global_sidebar, type: :text

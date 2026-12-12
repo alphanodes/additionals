@@ -23,7 +23,7 @@ class AdditionalsSettingsController < ApplicationController
     tiles = SettingsTiles.all
     @topic = tiles.map(&:topic).find { |topic| topic.to_s == params[:topic] }
     tiles = tiles.select { |tile| tile.topic == @topic } if @topic
-    @plugins = tiles.to_set(&:plugin)
+    @plugins = tiles.filter_map(&:plugin).to_set
     @plugin = params[:plugin] if @plugins.include? params[:plugin]
     tiles = tiles.select { |tile| tile.plugin == @plugin } if @plugin
     @tiles = tiles.group_by(&:topic)

@@ -22,6 +22,33 @@ class SettingsTilesTest < Additionals::TestCase
     assert_equal({ open_external_urls: { type: :boolean } }, tile.settings)
   end
 
+  # Every tab of the settings of Redmine is a tile in its topic, before the
+  # tiles of plugins
+  def test_tabs_of_redmine_are_tiles_first_in_their_topic
+    tiles = TILES.all.select { |tile| tile.topic == :projects }
+
+    assert_equal [nil, :redmine_projects, { controller: '/settings', action: 'index', tab: :projects }],
+                 [tiles.first.plugin, tiles.first.key, tiles.first.url]
+    assert_equal(SettingsController.helpers.administration_settings_tabs.size,
+                 TILES.all.count { |tile| tile.plugin.nil? })
+  end
+
+  # Tiles that complement the same tab of Redmine belong together, also
+  # across topics; the tab first, the tile itself left out
+  def test_related_tiles_share_their_tab_of_redmine
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :wiki, url: '/admin/info', redmine_settings: :projects
+    TILES.register 'test_plugin', :help, label: :label_help, topic: :help, url: '/admin/info'
+    wiki = TILES.find 'test_plugin', :wiki
+    related = TILES.related(wiki).map { |tile| [tile.plugin, tile.key] }
+
+    assert_equal [nil, :redmine_projects], related.first
+    assert_includes related, ['additionals', :disabled_modules]
+    assert_not_includes related, ['test_plugin', :wiki]
+    assert_empty TILES.related(TILES.find('test_plugin', :help))
+    assert_includes TILES.complementing(:projects), wiki
+    assert(TILES.complementing(:projects).all?(&:plugin))
+  end
+
   # A setting is named as its form shows it: the declared label, or by
   # convention label_<setting>; the search finds each name once
   def test_names_of_the_settings

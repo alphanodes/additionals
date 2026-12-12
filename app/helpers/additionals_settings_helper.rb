@@ -10,16 +10,18 @@ module AdditionalsSettingsHelper
   end
 
   # A tile of the page of extended settings: its icon and label, and a small
-  # icon with the name of the plugin that provides it as tooltip
-  def extended_settings_tile(tile)
+  # icon with the name of the plugin that provides it as tooltip (none for a
+  # tab of Redmine). related: smaller, below a page of settings, without the
+  # grey of a tile on its defaults
+  def extended_settings_tile(tile, related: false)
     content = safe_join [tag.span(sprite_icon(tile.icon || 'settings', plugin: tile.icon_plugin), class: 'additionals-tile-icon'),
                          tag.span(SettingsTiles.label(tile), class: 'additionals-tile-label',
                                                              data: { additionals_tiles_search_target: 'label' }),
-                         tag.span(sprite_icon('plugins'), class: 'additionals-tile-plugin',
-                                                          title: l(:label_settings_tile_plugin,
-                                                                   plugin: extended_settings_plugin_name(tile.plugin)))]
+                         extended_settings_tile_plugin(tile)].compact
     link_to content, tile.url || extended_setting_path(tile.plugin, tile.key),
-            class: ['additionals-tile', ('additionals-tile-default' if tile.on_defaults?)],
+            class: ['additionals-tile',
+                    ('additionals-tile-related' if related),
+                    ('additionals-tile-default' if !related && tile.on_defaults?)],
             data: { additionals_tiles_search_target: 'tile',
                     additionals_tiles_search_settings: tile.search_entries.presence&.to_json }
   end
@@ -167,6 +169,13 @@ module AdditionalsSettingsHelper
   end
 
   private
+
+  def extended_settings_tile_plugin(tile)
+    return unless tile.plugin
+
+    tag.span sprite_icon('plugins'), class: 'additionals-tile-plugin',
+                                     title: l(:label_settings_tile_plugin, plugin: extended_settings_plugin_name(tile.plugin))
+  end
 
   # The name of a setting on the page of its tile as the tile declares it,
   # elsewhere by convention

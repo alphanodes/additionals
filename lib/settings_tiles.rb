@@ -30,6 +30,21 @@ module SettingsTiles
              help: :label_help,
              other_plugins: :label_settings_topic_other_plugins }.freeze
 
+  # The topics of the tabs of the settings of Redmine, a tab without one gets
+  # no tile (e.g. one a plugin adds)
+  REDMINE_TAB_TOPICS = { general: :general,
+                         display: :display,
+                         authentication: :authentication,
+                         integrations: :integrations,
+                         projects: :projects,
+                         users: :users,
+                         issues: :issues,
+                         timelog: :time_tracking,
+                         attachments: :general,
+                         notifications: :email,
+                         mail_handler: :email,
+                         repositories: :repositories }.freeze
+
   # The tile of a plugin with settings of Redmine, leading to them
   OtherPluginTile = Data.define :plugin, :label_text do
     def key = :settings
@@ -41,6 +56,27 @@ module SettingsTiles
     def url = { controller: '/settings', action: 'plugin', id: plugin }
     def settings = {}
     def search_entries = []
+    def redmine_settings = nil
+    def form? = false
+    def available? = true
+    def on_defaults? = false
+  end
+
+  # The tile of a tab of the settings of Redmine (e.g. "Redmine: Projects"):
+  # no plugin provides it, it leads to the tab
+  RedmineTabTile = Data.define :tab, :tab_label do
+    def key = :"redmine_#{tab}"
+    def plugin = nil
+    def label_text = ::I18n.t(:label_settings_tile_redmine, tab: ::I18n.t(tab_label))
+    def label = label_text
+    def topic = REDMINE_TAB_TOPICS.fetch tab
+    def icon = 'settings'
+    def icon_plugin = nil
+    def partial = nil
+    def url = { controller: '/settings', action: 'index', tab: }
+    def settings = {}
+    def search_entries = []
+    def redmine_settings = tab
     def form? = false
     def available? = true
     def on_defaults? = false
@@ -60,7 +96,7 @@ module SettingsTiles
     # label: [:locale_key] gets the name of the plugin; if, after_save and
     # in_use are lambdas for the class methods of a tile
     def register(plugin, key, label:, topic:, topic_label: nil, partial: nil, url: nil, icon: nil, icon_plugin: nil,
-                 settings: {}, if: nil, after_save: nil, in_use: nil)
+                 settings: {}, redmine_settings: nil, if: nil, after_save: nil, in_use: nil)
       raise ArgumentError, "label of tile #{key} names the plugin with one locale key" if label.is_a?(Array) && label.size != 1
 
       tile = Class.new Base
@@ -71,6 +107,7 @@ module SettingsTiles
       tile.icon icon, plugin: icon_plugin if icon
       tile.partial partial if partial
       tile.url url if url
+      tile.redmine_settings redmine_settings if redmine_settings
       settings.each { |name, definition| tile.setting name, **definition }
       define_test_methods(tile, condition: binding.local_variable_get(:if), after_save:, in_use:)
       test_tiles[[plugin.to_s, key.to_sym]] = tile
@@ -93,9 +130,25 @@ module SettingsTiles
 
     # The tiles that show, those of plugins with settings of Redmine included,
     # sorted by the label of their topic, then by their own label
+    # The tiles of a tab of Redmine come first in their topic
     def all
-      (classes + other_plugin_tiles).select(&:available?)
-                                    .sort_by { |tile| [sort_key(topic_label(tile.topic)), sort_key(label(tile))] }
+      sorted plugin_tiles + redmine_tab_tiles
+    end
+
+    # The tiles of plugins that complement a tab of the settings of Redmine
+    # (by its name, e.g. :projects), for the page of the tab
+    def complementing(tab)
+      sorted(plugin_tiles.select { |tile| tile.redmine_settings == tab.to_sym })
+    end
+
+    # The tiles a tile shares its tab of the settings of Redmine with, the
+    # tile of that tab first; none for a tile that complements no tab
+    def related(tile)
+      tab = tile.redmine_settings
+      return [] unless tab
+
+      tiles = all.select { |other| other.redmine_settings == tab && !same_tile?(other, tile) }
+      tiles.partition { |other| other.plugin.nil? }.flatten
     end
 
     # A tile that shows, nil for one unknown or not available
@@ -157,6 +210,26 @@ module SettingsTiles
       tile.define_singleton_method(:available?) { condition.call ? true : false } if condition
       tile.define_singleton_method(:after_save) { |changes| after_save.call changes } if after_save
       tile.define_singleton_method(:in_use?) { in_use.call ? true : false } if in_use
+    end
+
+    def plugin_tiles
+      (classes + other_plugin_tiles).select(&:available?)
+    end
+
+    def sorted(tiles)
+      tiles.sort_by { |tile| [sort_key(topic_label(tile.topic)), tile.plugin.nil? ? 0 : 1, sort_key(label(tile))] }
+    end
+
+    def same_tile?(tile, other)
+      tile.plugin == other.plugin && tile.key == other.key
+    end
+
+    # The tabs of the settings of Redmine with a topic, as tiles
+    def redmine_tab_tiles
+      SettingsController.helpers.administration_settings_tabs.filter_map do |tab|
+        name = tab[:name].to_sym
+        RedmineTabTile.new tab: name, tab_label: tab[:label] if REDMINE_TAB_TOPICS.key? name
+      end
     end
 
     # A plugin with settings of Redmine instead of extended ones (e.g. one of

@@ -20,4 +20,19 @@ class SettingsControllerTest < Additionals::ControllerTest
     assert_redirected_to '/admin/extended_settings?plugin=additionals'
     assert_nil Additionals.setting(:global_footer)
   end
+
+  # A tab of Redmine lists the tiles that complement it below its own form
+  def test_tab_shows_the_tiles_that_complement_it
+    get :edit, params: { tab: 'projects' }
+
+    assert_response :success
+    assert_select '#tab-content-projects' do
+      assert_select 'form input[name=?]', 'settings[default_projects_public]'
+      assert_select '.additionals-tiles-related a.additionals-tile-related[href=?]',
+                    '/admin/extended_settings/additionals/disabled_modules'
+      assert_select '.additionals-tiles-related a[href^="/settings"]', count: 0
+    end
+    assert_select '#tab-content-users .additionals-tiles-related', count: 0
+    assert_select 'link[rel=stylesheet][href*="additionals-tiles"]', count: 1
+  end
 end

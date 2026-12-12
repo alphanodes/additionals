@@ -111,3 +111,44 @@ a.additionals-tile-plugin-link svg.icon-svg {
   background-color: var(--oc-yellow-0);
   outline: 2px solid var(--oc-yellow-3);
 }
+
+/* Settings that belong with those of a page (the tab of Redmine and the tiles
+   that complement it), below its form: set back, at most five in a row */
+.additionals-tiles-related {
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--oc-gray-3);
+}
+
+.additionals-tiles-related > p {
+  margin: 0 0 8px;
+  font-size: var(--a-font-size-md);
+  color: var(--a-color-text-muted);
+}
+
+.additionals-tiles-related .additionals-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(max(10rem, calc((100% - 24px) / 5)), 1fr));
+}
+
+a.additionals-tile.additionals-tile-related {
+  padding: 4px 8px;
+  border-color: var(--oc-gray-2);
+  background-color: transparent;
+}
+
+a.additionals-tile.additionals-tile-related:hover,
+a.additionals-tile.additionals-tile-related:focus-visible {
+  border-color: var(--oc-blue-4);
+  background-color: var(--oc-blue-0);
+}
+
+/* Names break between words only (Firefox would hyphenate "Mo-dule") */
+.additionals-tile-related .additionals-tile-label {
+  font-size: var(--a-font-size-md);
+  font-weight: normal;
+  hyphens: manual;
+}
+
+.additionals-tile-related .additionals-tile-plugin svg.icon-svg {
+  stroke: var(--oc-gray-4);
+}

@@ -568,7 +568,7 @@ module Additionals
     # The plugin registers no settings of Redmine, they live in its tiles only.
     # Every setting has a name, the one its form shows (see
     # assert_settings_tile_labels): the search of the extended settings finds
-    # it by that name.
+    # it by that name. A tile complements only a tab of Redmine that exists.
     def assert_settings_tiles_declare_their_fields(plugin)
       tiles = SettingsTiles.all.select { |tile| tile.plugin == plugin.to_s && tile.form? }
 
@@ -577,6 +577,11 @@ module Additionals
 
       SettingsTiles.of_plugin(plugin).select(&:partial).each do |tile|
         assert @controller.lookup_context.exists?(tile.partial, [], true), "partial #{tile.partial} of tile #{tile.key} is missing"
+      end
+      tabs = SettingsController.helpers.administration_settings_tabs.map { |tab| tab[:name].to_sym }
+
+      SettingsTiles.of_plugin(plugin).select(&:redmine_settings).each do |tile|
+        assert_includes tabs, tile.redmine_settings, "tile #{tile.key} complements no tab of the settings of Redmine"
       end
 
       tiles.each do |tile|

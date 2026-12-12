@@ -137,8 +137,51 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
 
     get :show, params: { plugin_id: 'additionals', id: 'test_wiki' }
 
-    assert_equal %w[/admin /admin/extended_settings], css_select('p.breadcrumb a').pluck('href')
+    assert_equal %w[/admin /admin/extended_settings /admin/extended_settings?topic=issues],
+                 css_select('p.breadcrumb a').pluck('href')
+    assert_select 'p.breadcrumb a', text: I18n.t(:label_issue_plural)
     assert_select 'h2', text: I18n.t(:label_wiki)
+  end
+
+  # The tabs of the settings of Redmine are tiles without the icon of a
+  # plugin, first in their topic; a filter by plugin leaves them out
+  def test_index_shows_the_tabs_of_redmine_as_tiles
+    get :index, params: { topic: 'projects' }
+
+    first = css_select('a.additionals-tile').first
+
+    assert_equal '/settings?tab=projects', first['href']
+    assert_equal I18n.t(:label_settings_tile_redmine, tab: I18n.t(:label_project_plural)), first.text.squish
+    assert_empty first.css('.additionals-tile-plugin')
+
+    get :index, params: { plugin: 'additionals' }
+
+    assert_select 'a.additionals-tile[href^="/settings?tab="]', count: 0
+  end
+
+  # Below the form: the tab of Redmine the tile complements and the other
+  # tiles that complement it, not the tile itself
+  def test_show_lists_the_related_settings
+    TILES.register 'additionals', :test_wiki, label: :label_wiki, topic: :issues, partial: 'additionals/settings/wiki',
+                                              redmine_settings: :projects,
+                                              settings: { global_wiki_sidebar: { type: :text } }
+
+    get :show, params: { plugin_id: 'additionals', id: 'test_wiki' }
+
+    assert_select '.additionals-tiles-related', 1 do
+      assert_select 'p', text: I18n.t(:label_settings_tiles_related)
+      assert_select 'a.additionals-tile-related', count: SettingsTiles.related(TILES.find('additionals', :test_wiki)).size
+      assert_select 'a.additionals-tile-related:first-child[href=?]', '/settings?tab=projects'
+      assert_select 'a.additionals-tile-related[href=?]', '/admin/extended_settings/additionals/disabled_modules' do
+        assert_select '.additionals-tile-plugin'
+      end
+      assert_select 'a[href=?]', '/admin/extended_settings/additionals/test_wiki', count: 0
+    end
+    assert_select 'link[rel=stylesheet][href*="additionals-tiles"]', count: 1
+
+    get :show, params: { plugin_id: 'additionals', id: 'test_help' }
+
+    assert_select '.additionals-tiles-related', count: 0
   end
 
   def test_tile_with_a_name_instead_of_a_locale_key

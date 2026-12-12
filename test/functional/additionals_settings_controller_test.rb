@@ -153,6 +153,8 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     assert_equal '/settings?tab=projects', first['href']
     assert_equal I18n.t(:label_settings_tile_redmine, tab: I18n.t(:label_project_plural)), first.text.squish
     assert_empty first.css('.additionals-tile-plugin')
+    assert_includes JSON.parse(first['data-additionals-tiles-search-settings']),
+                    { 'key' => 'default_projects_public', 'label' => I18n.t(:setting_default_projects_public) }
 
     get :index, params: { plugin: 'additionals' }
 

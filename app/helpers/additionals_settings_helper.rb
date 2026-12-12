@@ -26,6 +26,17 @@ module AdditionalsSettingsHelper
                     additionals_tiles_search_settings: tile.search_entries.presence&.to_json }
   end
 
+  # The styles of the tiles in the head of the page and, with anchor, the
+  # script that leads to the field of a setting (#setting-<name>), each once
+  # however many parts of the page ask for them
+  def extended_settings_assets(anchor: false)
+    @extended_settings_assets ||= Set.new
+    content_for :header_tags, stylesheet_link_tag('additionals-tiles', plugin: 'additionals') if @extended_settings_assets.add? :css
+    return unless anchor && @extended_settings_assets.add?(:anchor)
+
+    javascript_include_tag 'controllers/additionals_setting_anchor_controller', plugin: 'additionals', type: 'module'
+  end
+
   # The fields of a tile form. A multiple select left empty sends nothing: a
   # list is sent empty first, the chosen values follow. A structure whose
   # fields were all removed (e.g. rows of a table) is sent with a mark only.

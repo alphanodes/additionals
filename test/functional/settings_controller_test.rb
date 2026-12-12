@@ -35,4 +35,15 @@ class SettingsControllerTest < Additionals::ControllerTest
     assert_select '#tab-content-users .additionals-tiles-related', count: 0
     assert_select 'link[rel=stylesheet][href*="additionals-tiles"]', count: 1
   end
+
+  # The search of the extended settings leads to a field of a tab of Redmine
+  # with a tile (#setting-<name>), also of one no tile complements
+  def test_tabs_lead_to_the_field_of_a_setting
+    get :edit, params: { tab: 'users' }
+
+    assert_select '#tab-content-users > [data-controller=additionals-setting-anchor] form input[name=?]',
+                  'settings[max_additional_emails]'
+    assert_select '#tab-content-projects > [data-controller=additionals-setting-anchor]'
+    assert_select 'script[src*="additionals_setting_anchor_controller"]', count: 1
+  end
 end

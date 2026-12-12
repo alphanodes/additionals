@@ -47,7 +47,7 @@ The search above the tiles filters them by their label while typing and, from tw
 
 ## Redmine and Related Settings
 
-The tabs of the settings of Redmine are tiles as well ("Redmine: Projects"), first in their topic (`SettingsTiles::REDMINE_TAB_TOPICS`), without the icon of a plugin; they lead to the tab. A tile that complements a tab declares it with `redmine_settings`. Below its page, "Need more settings?" lists that tab and the other tiles that complement it, across topics and plugins (`SettingsTiles.related`); the tab of Redmine lists the tiles below its own form (`SettingsHelperPatch`, which renders the partial of the tab unchanged within one of additionals). The breadcrumb of a tile names its topic and leads to the tiles of the topic.
+The tabs of the settings of Redmine are tiles as well ("Redmine: Projects"), first in their topic (`SettingsTiles::REDMINE_TAB_TOPICS`), without the icon of a plugin; they lead to the tab. Redmine keeps no list of the settings on a tab: `Additionals::RedmineSettingNames` reads them from the source of the partial of the tab (fields of the setting helpers of Redmine with their label, legends naming a setting), so the search finds them and leads to their field like to one of a tile. A field without a label of its own or with one built at runtime is left out. A tile that complements a tab declares it with `redmine_settings`. Below its page, "Need more settings?" lists that tab and the other tiles that complement it, across topics and plugins (`SettingsTiles.related`); the tab of Redmine lists the tiles below its own form (`SettingsHelperPatch`, which renders the partial of the tab unchanged within one of additionals). The breadcrumb of a tile names its topic and leads to the tiles of the topic.
 
 ## Topics
 

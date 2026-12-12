@@ -63,8 +63,9 @@ module SettingsTiles
   end
 
   # The tile of a tab of the settings of Redmine (e.g. "Redmine: Projects"):
-  # no plugin provides it, it leads to the tab
-  RedmineTabTile = Data.define :tab, :tab_label do
+  # no plugin provides it, it leads to the tab. The search finds the settings
+  # on the tab by the partial of Redmine that shows them.
+  RedmineTabTile = Data.define :tab, :tab_label, :tab_partial do
     def key = :"redmine_#{tab}"
     def plugin = nil
     def label_text = ::I18n.t(:label_settings_tile_redmine, tab: ::I18n.t(tab_label))
@@ -75,7 +76,7 @@ module SettingsTiles
     def partial = nil
     def url = { controller: '/settings', action: 'index', tab: }
     def settings = {}
-    def search_entries = []
+    def search_entries = Additionals::RedmineSettingNames.search_entries(tab_partial)
     def redmine_settings = tab
     def form? = false
     def available? = true
@@ -228,7 +229,9 @@ module SettingsTiles
     def redmine_tab_tiles
       SettingsController.helpers.administration_settings_tabs.filter_map do |tab|
         name = tab[:name].to_sym
-        RedmineTabTile.new tab: name, tab_label: tab[:label] if REDMINE_TAB_TOPICS.key? name
+        next unless REDMINE_TAB_TOPICS.key? name
+
+        RedmineTabTile.new tab: name, tab_label: tab[:label], tab_partial: tab[:redmine_partial] || tab[:partial]
       end
     end
 

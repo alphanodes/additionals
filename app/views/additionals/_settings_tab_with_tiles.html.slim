@@ -1,4 +1,7 @@
-/ A tab of the settings of Redmine with the tiles that complement it, see
-/ SettingsHelperPatch
-= render partial: tab[:redmine_partial], locals: { tab: }
+/ A tab of the settings of Redmine, see SettingsHelperPatch: the search of the
+/ extended settings leads to its fields (#setting-<name>), the tiles that
+/ complement it follow its form
+= extended_settings_assets anchor: true
+div data-controller='additionals-setting-anchor'
+  = render(tab[:redmine_partial], tab:)
 = render 'additionals_settings/related_tiles', tiles: SettingsTiles.complementing(tab[:name])

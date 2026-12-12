@@ -1,6 +1,4 @@
-- @additionals_tiles_css = true
-- content_for :header_tags do
-  = stylesheet_link_tag 'additionals-tiles', plugin: 'additionals'
+- extended_settings_assets
 
 .contextual
   = extended_settings_plugin_link @tile.plugin
@@ -19,7 +17,7 @@
     = extended_settings_fields @tile, render(@tile.partial, settings: @settings)
     => submit_tag l(:button_save)
     = link_to l(:button_cancel), extended_settings_path
-  = javascript_include_tag 'controllers/additionals_setting_anchor_controller', plugin: 'additionals', type: 'module'
+  = extended_settings_assets anchor: true
 - else
   = render @tile.partial
 

@@ -1,10 +1,7 @@
 / Settings that belong with those of the page: the tab of Redmine and the
 / tiles that complement it
 - if tiles.any?
-  - unless @additionals_tiles_css
-    - @additionals_tiles_css = true
-    - content_for :header_tags do
-      = stylesheet_link_tag 'additionals-tiles', plugin: 'additionals'
+  - extended_settings_assets
   .additionals-tiles-related
     p = l :label_settings_tiles_related
     .additionals-tiles

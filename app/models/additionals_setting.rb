@@ -254,7 +254,9 @@ class AdditionalsSetting < ApplicationRecord
       return if Setting.where(name: MARKER_SETTING).update_all(updated_on: changed_on).positive?
 
       # Not stored yet: a row of its own, past the validation of Redmine, which
-      # takes only names it knows
+      # takes only names it knows. Migrations of Redmine and plugins in one
+      # process can keep the columns cached from before updated_on was added.
+      Setting.reset_column_information unless Setting.column_names.include? 'updated_on'
       Setting.insert({ name: MARKER_SETTING, value: '', updated_on: changed_on })
     end
   end

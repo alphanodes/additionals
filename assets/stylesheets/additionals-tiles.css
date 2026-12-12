@@ -64,8 +64,15 @@ a.additionals-tile:focus-visible {
   stroke: var(--oc-blue-7);
 }
 
+/* A word wider than the label (e.g. "Versionseinstellungen") breaks,
+   hyphenated where the language of the page allows it, instead of pushing the
+   plugin icon out of the tile: a grid item is never narrower than its longest
+   word otherwise */
 .additionals-tile-label {
+  min-width: 0;
   font-weight: bold;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .additionals-tile-plugin {

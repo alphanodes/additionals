@@ -38,7 +38,7 @@ class AdditionalsSettingsController < ApplicationController
   def update
     return render_404 if @tile.url || !@tile.form?
 
-    schema = Additionals::SettingsSchema.new @tile.settings, settings_params
+    schema = Additionals::SettingsSchema.new @tile.labeled_settings, settings_params
     if schema.valid?
       save_changes changed_values(schema)
       flash[:notice] = l :notice_successful_update

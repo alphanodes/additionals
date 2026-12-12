@@ -494,6 +494,35 @@ module Additionals
       link_to l(:label_show_variables), '#', **options
     end
 
+    # The search field of tiles (additionals-tiles-search controller) with the
+    # hint that Enter opens the only match. The element with the controller,
+    # the tiles with their labels, groups and the note without a match are
+    # the caller's (targets tile, label, group, empty).
+    def additionals_tiles_search(placeholder:)
+      field = search_field_tag 'tiles_search', nil,
+                               class: 'additionals-tiles-search-field livesearch',
+                               placeholder:,
+                               'aria-label': l(:label_search),
+                               autocomplete: 'off',
+                               autofocus: true,
+                               data: { additionals_tiles_search_target: 'input',
+                                       action: 'input->additionals-tiles-search#filter ' \
+                                               'keydown.enter->additionals-tiles-search#open' }
+      # Live region present from the start: a screen reader announces the
+      # hint when it shows, not when the region itself appears
+      hint = tag.span 'aria-live': 'polite' do
+        tag.span class: 'additionals-tiles-search-hint', hidden: true,
+                 data: { additionals_tiles_search_target: 'hint' } do
+          safe_join [l(:label_tiles_search_enter_opens), ' ',
+                     tag.strong(data: { additionals_tiles_search_target: 'hitName' })]
+        end
+      end
+
+      safe_join [tag.div(safe_join([field, hint]), class: 'additionals-tiles-search'),
+                 javascript_include_tag('controllers/additionals_tiles_search_controller',
+                                        plugin: 'additionals', type: 'module')]
+    end
+
     private
 
     # The template pages of the lists being rendered, outermost first; nil

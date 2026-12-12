@@ -40,6 +40,7 @@ module SettingsTiles
     def partial = nil
     def url = { controller: '/settings', action: 'plugin', id: plugin }
     def settings = {}
+    def search_entries = []
     def form? = false
     def available? = true
     def on_defaults? = false

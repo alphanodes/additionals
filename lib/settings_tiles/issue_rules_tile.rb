@@ -16,15 +16,15 @@ module SettingsTiles
     setting :issue_change_status_in_sidebar, type: :boolean
     setting :issue_freezed_with_close, type: :boolean
     setting :issue_status_change, type: :boolean
-    setting :issue_status_x, type: :list
-    setting :issue_status_y, type: :string
+    setting :issue_status_x, type: :list, label: :label_issue_status_change
+    setting :issue_status_y, type: :string, label: :label_issue_status_change
     setting :issue_current_user_status, type: :boolean
-    setting :issue_assign_to_x, type: :list
+    setting :issue_assign_to_x, type: :list, label: :label_issue_current_user_status
     setting :issue_auto_assign, type: :boolean
-    setting :issue_auto_assign_status, type: :list
-    setting :issue_auto_assign_role, type: :string
+    setting :issue_auto_assign_status, type: :list, label: :label_issue_auto_assign
+    setting :issue_auto_assign_role, type: :string, label: :label_issue_auto_assign
     setting :issue_timelog_required, type: :boolean
-    setting :issue_timelog_required_tracker, type: :list
-    setting :issue_timelog_required_status, type: :list
+    setting :issue_timelog_required_tracker, type: :list, label: :label_issue_timelog_required
+    setting :issue_timelog_required_status, type: :list, label: :label_issue_timelog_required
   end
 end

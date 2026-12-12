@@ -26,6 +26,11 @@ a.additionals-tile {
   color: var(--a-color-default);
 }
 
+/* Left out by the search: the display of the tile would show it all the same */
+a.additionals-tile[hidden] {
+  display: none;
+}
+
 /* All settings of the tile on their defaults: set back a little */
 a.additionals-tile.additionals-tile-default {
   background-color: var(--a-color-bg-subtle);
@@ -90,4 +95,19 @@ a.additionals-tile-plugin-link:not(:hover, :active) {
 
 a.additionals-tile-plugin-link svg.icon-svg {
   stroke: currentcolor;
+}
+
+/* Settings of a tile that match the search, below its label */
+.additionals-tiles-search-settings {
+  display: grid;
+  grid-column: 2 / 4;
+  font-size: var(--a-font-size-sm);
+  font-weight: normal;
+  color: var(--a-color-text-muted);
+}
+
+/* The setting the search led to on the page of its tile */
+.additionals-setting-found {
+  background-color: var(--oc-yellow-0);
+  outline: 2px solid var(--oc-yellow-3);
 }

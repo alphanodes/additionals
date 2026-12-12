@@ -55,6 +55,29 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     end
   end
 
+  def test_index_offers_a_search_of_the_tiles
+    get :index
+
+    assert_select '[data-controller=additionals-tiles-search]' do
+      assert_select 'input.additionals-tiles-search-field.livesearch[autofocus][placeholder=?][aria-label=?]',
+                    I18n.t(:label_extended_settings_search_placeholder, example: I18n.t(:label_macro_plural)),
+                    I18n.t(:label_search)
+      assert_select '[aria-live=polite] .additionals-tiles-search-hint[hidden] ' \
+                    'strong[data-additionals-tiles-search-target=hitName]'
+      assert_select 'section.additionals-tiles-group[data-additionals-tiles-search-target=group]'
+      assert_select 'a.additionals-tile[data-additionals-tiles-search-target=tile][href=?]',
+                    '/admin/extended_settings/additionals/test_wiki' do |tile|
+        assert_select '.additionals-tile-label[data-additionals-tiles-search-target=label]', text: I18n.t(:label_wiki)
+        assert_equal(%w[global_wiki_sidebar wiki_pdf_remove_title wiki_pdf_remove_attachments max_entries],
+                     JSON.parse(tile.first['data-additionals-tiles-search-settings']).pluck('key'))
+      end
+      assert_select 'a.additionals-tile:not([data-additionals-tiles-search-settings])[href=?]',
+                    '/admin/extended_settings/additionals/test_help'
+      assert_select 'p.nodata[hidden][data-additionals-tiles-search-target=empty]'
+    end
+    assert_select 'script[src*="additionals_tiles_search_controller"]', count: 1
+  end
+
   def test_index_marks_tiles_on_their_defaults
     AdditionalsSetting.write 'additionals', { hidden_macros_in_toolbar: ['asciinema'] }
 
@@ -137,6 +160,8 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     assert_select 'form[action=?]', '/admin/extended_settings/additionals/test_wiki'
     assert_select 'textarea[name=?]', 'settings[global_wiki_sidebar]', text: 'extended'
     assert_select '#content form a[href=?]', '/admin/extended_settings', text: I18n.t(:button_cancel)
+    assert_select 'form[data-controller=additionals-setting-anchor]'
+    assert_select 'script[src*="additionals_setting_anchor_controller"]'
   end
 
   def test_show_leads_to_the_tiles_of_its_plugin
@@ -231,6 +256,7 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
 
     assert_response :unprocessable_content
     assert_select '#errorExplanation li', 1
+    assert_select '#errorExplanation li', text: /\A#{I18n.t :label_max_entries} /
     assert_select 'textarea[name=?]', 'settings[global_wiki_sidebar]', text: 'text'
     assert_empty AdditionalsSetting.values('additionals')
   end

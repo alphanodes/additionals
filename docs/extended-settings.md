@@ -31,11 +31,18 @@ end
 | `partial` | Only where it differs from the convention `<plugin>/settings/_<key>.html.slim`, the plugin without its prefix `redmine_` (`reporting/settings/_sla.html.slim`). It reads `@settings` as the plugin settings did |
 | `url` | Instead of a partial: a page of its own the tile leads to (e.g. a list with its own controller), as path or route hash |
 | `setting` | A setting of the tile, declared as for [Settings Schema](settings-schema.md). Without settings the tile shows its partial without a form (a list of objects) |
+| `list_defaults` | The default columns and totals of a list as the partial `additionals/settings_list_defaults` shows them: `list_defaults :password, columns: %w[name updated_on]` (`totals: false` without totals, `list_default_totals` for totals only) |
 | `icon` | Icon of the sprite of Redmine, of a plugin with `plugin:` |
 
 What depends on the data is a class method: `available?` (the tile shows only while true, e.g. a quick start), `in_use?` (a tile that also manages records is set up once there are some, so it no longer shows grey as one with all settings on their defaults) and `after_save(changes)` (the changes of a save as `{ key => [old, new] }`, returns a warning to show or nil, e.g. to rebuild data).
 
 The plugin of a tile is the one whose directory holds the file: its settings are stored for that plugin. File names are unique over all plugins (`issue_sla_tile.rb`, not `sla_tile.rb` in two plugins). What tiles of a plugin share (an icon, a topic of the plugin) goes into an abstract class of the plugin with `abstract!`. The help and the quick start of a plugin subclass `PluginHelpTile` and `PluginQuickstartTile` without declaring anything (partials `<plugin>/settings/_help` and `_quickstart`). A class body may not read the database: the classes are loaded at boot, also by `db:migrate`; a lambda of a setting may.
+
+## Names of Settings and the Search
+
+Every setting has a name: the `label:` of its declaration (a locale key or a text), by convention the locale key `label_<setting>`. The form helpers (`additionals_settings_checkbox`, ...) label a field with it, error messages of a save and the search use it, so a partial passes no `label:` of its own. A setting that is part of another one (e.g. the statuses of a rule) carries the name of that one; a field without a label of its own (e.g. columns of a list) is named after the text that introduces it on the form, e.g. the legend of its fieldset.
+
+The search above the tiles filters them by their label while typing and, from two characters on, by the names of their settings: a tile kept by a setting lists it and leads to its field (`#setting-<key>`), which its page marks and focuses. With a single tile left, Enter opens it. The search is the Stimulus controller `additionals-tiles-search` (helper `additionals_tiles_search`), usable for other tiles as well.
 
 ## Topics
 
@@ -97,4 +104,4 @@ Blank is a value of its own for a text (`string`, `text`): what the field shows 
 ## Tests
 
 - `with_plugin_settings` changes the settings of a plugin with extended settings in `AdditionalsSetting`, of any other plugin in its plugin settings of Redmine.
-- `assert_settings_tiles_declare_their_fields plugin_id` (in a functional test of `AdditionalsSettingsController`) renders every tile of the plugin and fails for a field of its form that is not declared: saving a tile ignores an undeclared field without a hint. It fails as well for a plugin that still registers `settings` in `init.rb`.
+- `assert_settings_tiles_declare_their_fields plugin_id` (in a functional test of `AdditionalsSettingsController`) renders every tile of the plugin and fails for a field of its form that is not declared: saving a tile ignores an undeclared field without a hint. It fails as well for a plugin that still registers `settings` in `init.rb`, and for a setting without a name or one whose name is not on its form.

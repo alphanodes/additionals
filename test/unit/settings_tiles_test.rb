@@ -22,6 +22,42 @@ class SettingsTilesTest < Additionals::TestCase
     assert_equal({ open_external_urls: { type: :boolean } }, tile.settings)
   end
 
+  # A setting is named as its form shows it: the declared label, or by
+  # convention label_<setting>; the search finds each name once
+  def test_names_of_the_settings
+    TILES.register 'test_plugin', :wiki, label: :label_wiki, topic: :issues, partial: 'x',
+                                         settings: { issue_status_x: { type: :list, label: :label_issue_status_change },
+                                                     issue_status_y: { type: :string, label: :label_issue_status_change },
+                                                     new_ticket_message: { type: :text },
+                                                     service_url: { type: :string, label: 'URL' },
+                                                     internal_marker: { type: :string } }
+    tile = TILES.find 'test_plugin', :wiki
+
+    labels = %i[issue_status_x new_ticket_message service_url internal_marker].map { |key| tile.setting_label key }
+
+    assert_equal [I18n.t(:label_issue_status_change), I18n.t(:label_new_ticket_message), 'URL', nil], labels
+    assert_equal [{ key: :issue_status_x, label: I18n.t(:label_issue_status_change) },
+                  { key: :new_ticket_message, label: I18n.t(:label_new_ticket_message) },
+                  { key: :service_url, label: 'URL' }], tile.search_entries
+    assert_equal :label_new_ticket_message, tile.labeled_settings.dig(:new_ticket_message, :label)
+  end
+
+  def test_list_defaults_with_the_names_of_their_partial
+    tile = Class.new SettingsTiles::Base do
+      plugin 'test_plugin'
+      key :list
+      list_defaults :test_entry, columns: %w[name updated_on]
+      list_defaults :other_entry, columns: %w[name], totals: false
+    end
+
+    assert_equal({ test_entry_list_defaults: { type: :hash, label: :additionals_query_list_defaults,
+                                               default: { column_names: %w[name updated_on] } },
+                   test_entry_list_default_totals: { type: :list, label: :additionals_query_list_default_totals },
+                   other_entry_list_defaults: { type: :hash, label: :additionals_query_list_defaults,
+                                                default: { column_names: %w[name] } } },
+                 tile.settings)
+  end
+
   # A tile shows whether its settings are all on their defaults: a reset
   # value is stored as nil, a tile without settings has no defaults
   def test_tile_on_its_defaults

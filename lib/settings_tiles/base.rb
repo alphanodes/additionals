@@ -98,6 +98,41 @@ module SettingsTiles
         settings_definitions
       end
 
+      # The default columns and totals of a list as the partial
+      # additionals/settings_list_defaults shows them, e.g. list_defaults
+      # :password, columns: %w[name updated_on]; totals: false for a list
+      # without
+      def list_defaults(type, columns:, totals: true)
+        setting :"#{type}_list_defaults", type: :hash, label: :additionals_query_list_defaults,
+                                          default: { column_names: columns }
+        list_default_totals type if totals
+      end
+
+      # The default totals of a list (partial additionals/settings_list_totals)
+      def list_default_totals(type)
+        setting :"#{type}_list_default_totals", type: :list, label: :additionals_query_list_default_totals
+      end
+
+      # The settings with the name their form shows: the declared label (a
+      # locale key or a text), by convention the locale key label_<setting>
+      def labeled_settings
+        settings.to_h { |key, definition| [key, definition.merge(label: declared_label(key, definition))] }
+      end
+
+      # The name of a setting as its form shows it, nil without one
+      def setting_label(key)
+        definition = settings[key.to_sym]
+        label = declared_label key, definition if definition
+        label.is_a?(Symbol) ? I18n.t(label) : label&.to_s
+      end
+
+      # The names of the settings to find them by, each once
+      def search_entries
+        entries = settings.keys.filter_map { |key| (label = setting_label key) && { key:, label: } }
+        entries.uniq! { |entry| entry[:label] }
+        entries
+      end
+
       # The plugin whose lib/settings_tiles/ holds the class; a test names it
       def plugin(*value)
         return self.plugin_value = value.first.to_s unless value.empty?
@@ -148,6 +183,10 @@ module SettingsTiles
       end
 
       private
+
+      def declared_label(key, definition)
+        definition.fetch(:label) { :"label_#{key}" if I18n.exists? "label_#{key}" }
+      end
 
       def keys_of_type(type)
         settings.select { |_key, definition| definition[:type] == type }.keys

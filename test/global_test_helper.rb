@@ -566,6 +566,9 @@ module Additionals
     # every field a tile of the plugin renders is declared in the settings of
     # the tile. Saving a tile ignores an undeclared field, without a hint.
     # The plugin registers no settings of Redmine, they live in its tiles only.
+    # Every setting has a name, the one its form shows (see
+    # assert_settings_tile_labels): the search of the extended settings finds
+    # it by that name.
     def assert_settings_tiles_declare_their_fields(plugin)
       tiles = SettingsTiles.all.select { |tile| tile.plugin == plugin.to_s && tile.form? }
 
@@ -583,6 +586,24 @@ module Additionals
         names = css_select('#content form [name^="settings["]').map { |field| field['name'][/\Asettings\[([^\]]+)\]/, 1] }
 
         assert_empty names.uniq - tile.settings.keys.map(&:to_s), "undeclared fields of tile #{tile.key}"
+        assert_settings_tile_labels tile
+      end
+    end
+
+    # Each setting of a tile has a name its form shows: the label of its
+    # field, or for a field without one of its own (e.g. checkboxes, the
+    # columns of a list) e.g. the legend of its fieldset. A setting the form
+    # does not render right now needs a name all the same.
+    def assert_settings_tile_labels(tile)
+      form_text = css_select('#content form').text.squish
+      tile.settings.each_key do |key|
+        label = tile.setting_label key
+
+        assert label.present?, "setting #{key} of tile #{tile.key} has no name: declare label: or add label_#{key}"
+
+        rendered = css_select("#content form [name='settings[#{key}]'], #content form [name^='settings[#{key}][']").any?
+
+        assert_includes form_text, label, "name of setting #{key} of tile #{tile.key} is not on its form" if rendered
       end
     end
 

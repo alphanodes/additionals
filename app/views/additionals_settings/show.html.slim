@@ -13,10 +13,12 @@
         li = message
 
 - if @tile.form?
-  = form_tag extended_setting_path(@tile.plugin, @tile.key), method: :patch do
+  = form_tag extended_setting_path(@tile.plugin, @tile.key), method: :patch,
+                                                             data: { controller: 'additionals-setting-anchor' } do
     = extended_settings_fields @tile, render(@tile.partial, settings: @settings)
     => submit_tag l(:button_save)
     = link_to l(:button_cancel), extended_settings_path
+  = javascript_include_tag 'controllers/additionals_setting_anchor_controller', plugin: 'additionals', type: 'module'
 - else
   = render @tile.partial
 

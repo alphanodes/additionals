@@ -20,12 +20,17 @@
 
 - if @tiles.empty?
   p.nodata = l :label_no_data
-- @tiles.each do |topic, tiles|
-  section.additionals-tiles-group
-    h3 = SettingsTiles.topic_label topic
-    .additionals-tiles
-      - tiles.each do |tile|
-        = extended_settings_tile tile
+- else
+  div data-controller='additionals-tiles-search'
+    = additionals_tiles_search placeholder: l(:label_extended_settings_search_placeholder,
+                                              example: l(:label_macro_plural))
+    - @tiles.each do |topic, tiles|
+      section.additionals-tiles-group data-additionals-tiles-search-target='group'
+        h3 = SettingsTiles.topic_label topic
+        .additionals-tiles
+          - tiles.each do |tile|
+            = extended_settings_tile tile
+    p.nodata hidden=true data-additionals-tiles-search-target='empty' = l :label_no_data
 
 - if @tiles.values.flatten.any?(&:on_defaults?)
   p.additionals-tiles-legend

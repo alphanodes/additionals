@@ -13,12 +13,15 @@ module AdditionalsSettingsHelper
   # icon with the name of the plugin that provides it as tooltip
   def extended_settings_tile(tile)
     content = safe_join [tag.span(sprite_icon(tile.icon || 'settings', plugin: tile.icon_plugin), class: 'additionals-tile-icon'),
-                         tag.span(SettingsTiles.label(tile), class: 'additionals-tile-label'),
+                         tag.span(SettingsTiles.label(tile), class: 'additionals-tile-label',
+                                                             data: { additionals_tiles_search_target: 'label' }),
                          tag.span(sprite_icon('plugins'), class: 'additionals-tile-plugin',
                                                           title: l(:label_settings_tile_plugin,
                                                                    plugin: extended_settings_plugin_name(tile.plugin)))]
     link_to content, tile.url || extended_setting_path(tile.plugin, tile.key),
-            class: ['additionals-tile', ('additionals-tile-default' if tile.on_defaults?)]
+            class: ['additionals-tile', ('additionals-tile-default' if tile.on_defaults?)],
+            data: { additionals_tiles_search_target: 'tile',
+                    additionals_tiles_search_settings: tile.search_entries.presence&.to_json }
   end
 
   # The fields of a tile form. A multiple select left empty sends nothing: a
@@ -165,12 +168,18 @@ module AdditionalsSettingsHelper
 
   private
 
+  # The name of a setting on the page of its tile as the tile declares it,
+  # elsewhere by convention
+  def extended_settings_label(name)
+    @tile&.setting_label(name) || l("label_#{name}")
+  end
+
   def additionals_settings_label(name, options)
     label = options.delete :label
     label_title = if label.present?
                     [label.is_a?(Symbol) ? l(label) : label]
                   else
-                    [l("label_#{name}")]
+                    [extended_settings_label(name)]
                   end
 
     label_title << tag.span('*', class: 'required') if options[:required].present?

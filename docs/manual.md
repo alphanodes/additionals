@@ -2,7 +2,7 @@
 
 This manual describes the functions of `additionals` from the user interface. Installation and requirements are in the [README](../README.md), developer topics in the [Dashboard Development Guide](dashboards.md), the [Chart Development Guide](charts.md) and the [Settings Schema](settings-schema.md).
 
-Administrators configure the plugin under _Administration » Extended settings_. The settings are tiles, grouped by the topic they act on, topics and tiles sorted by name; the filter _Plugins_ shows only the tiles of `additionals`. Plugins with a settings page of their own (e.g. of other vendors) are tiles in the topic _Other plugins_. A tile with all settings on their defaults is shown grey. The sections below follow the tiles.
+Administrators configure the plugin under _Administration » Extended settings_. The settings are tiles, grouped by the topic they act on, topics and tiles sorted by name; the filter _Plugins_ shows only the tiles of `additionals`. Plugins with a settings page of their own (e.g. of other vendors) are tiles in the topic _Other plugins_. A tile with all settings on their defaults is shown grey. The search above the tiles finds tiles by their name and single settings by the name of their field; a tile found by a setting lists it and opens its page at that field, Enter opens the only tile left. The sections below follow the tiles.
 
 ## Contents and display
 

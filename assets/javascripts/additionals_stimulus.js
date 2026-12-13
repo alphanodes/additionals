@@ -4,30 +4,52 @@
 
 // A text shown in full gets no tooltip, it would only repeat it. A cut one
 // gets its whole text, checked when the pointer comes as the room may change.
-// Cut means too wide; with lines, also shortened after some lines by CSS. Not
-// by default: padding lets e.g. a chosen entry of a select field stand out a
-// few pixels in height without hiding anything. An open tooltip took the
-// title until the pointer leaves. Called when the pointer comes, before the
-// tooltip looks for a title.
+// Cut means hidden by the element or its first child: too wide; with lines,
+// also shortened after some lines by CSS. Not by default: padding lets e.g. a
+// chosen entry of a select field stand out a few pixels in height without
+// hiding anything. Shortened means higher than its room by more than half a
+// line: a line cut off is a whole one, while a line height below the height
+// of the font lets the letters stand out of their lines by a pixel or two.
+// Only an element hiding its overflow cuts: Firefox gives an inline link a
+// scroll width but no client width, though it hides nothing. An open tooltip
+// took the title until the pointer leaves. A title of its own stays; the one
+// set here (data-cut-title-set) is judged again each time, as the room may
+// have grown or the text changed since. Called when the pointer comes, before
+// the tooltip looks for a title.
 function titleCutText(element, { lines = false } = {}) {
-  const text = element.firstElementChild || element;
-  const overflows = (node) => node.scrollWidth > node.clientWidth || (lines && node.scrollHeight > node.clientHeight);
-  const cut = [element, text].some(overflows);
-  if (!cut || element.title || element.hasAttribute('aria-describedby')) { return; }
+  const set = 'cutTitleSet' in element.dataset;
+  if ((element.title && !set) || element.hasAttribute('aria-describedby')) { return; }
 
-  element.title = text.textContent.trim();
+  const text = element.firstElementChild || element;
+  const overflows = (node) => {
+    const style = getComputedStyle(node);
+    // a line height of "normal" has no number, any surplus counts then
+    const halfLine = (parseFloat(style.lineHeight) || 0) / 2;
+    return (style.overflowX !== 'visible' && node.scrollWidth > node.clientWidth) ||
+      (lines && style.overflowY !== 'visible' && node.scrollHeight - node.clientHeight > halfLine);
+  };
+  if ([element, text].some(overflows)) {
+    element.title = text.textContent.trim();
+    element.dataset.cutTitleSet = '';
+  } else if (set) {
+    element.removeAttribute('title');
+    delete element.dataset.cutTitleSet;
+  }
 }
 
 // Elements marked with data-cut-title, e.g. labels shortened after two lines,
-// also those of blocks loaded after the page. Captured at the window, so the
-// title is there before any tooltip looks for it, also before additionals
-// notes it in the capture at the document. A move inside the element is no coming: the
+// also those of blocks loaded after the page, reached with the pointer or the
+// keyboard (a link inside). Captured at the window, so the title is there
+// before any tooltip looks for it, also before additionals notes it in the
+// capture at the document. A move inside the element is no coming: the
 // waiting tooltip took the title already, which would come back as the
 // tooltip of the browser.
-window.addEventListener('mouseover', (event) => {
+function titleCutTextComing(event) {
   const element = event.target instanceof Element && event.target.closest('[data-cut-title]');
   if (element && !element.contains(event.relatedTarget)) { titleCutText(element, { lines: true }); }
-}, true);
+}
+window.addEventListener('mouseover', titleCutTextComing, true);
+window.addEventListener('focusin', titleCutTextComing, true);
 
 // Pending or finished loads of library assets, by URL
 const additionalsAssetLoads = new Map();

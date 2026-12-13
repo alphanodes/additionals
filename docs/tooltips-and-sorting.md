@@ -23,6 +23,14 @@ The helper `tooltip_html_data` sets them, the HTML escaped by the server. Never 
 
 Such an element has no `title` and does not sit inside an element with one, Redmine 7.1 would show the tooltip of the title as well. An element with a `title` inside it shows the tooltip of its title instead, e.g. an icon in a calendar entry. Elements without a `title` attribute work, e.g. the shapes of an SVG. The tooltip closes when the element leaves the page, on scroll and with Escape.
 
+A text shortened by CSS gets its whole text as tooltip with `data-cut-title`, only while it is cut: a text shown in full needs none. The attribute belongs to the element that hides the overflow (`overflow: hidden`, e.g. with `-webkit-line-clamp`), a link inside it gets no `title`. Nothing with a tooltip of its own may sit inside that element, e.g. an edit button: a tooltip stays while the pointer is inside its element, so the button would show the text instead of its own tooltip. Put such a button beside the text.
+
+```slim
+.subject
+  span.title-text data-cut-title=true = link_to issue.subject, issue_path(issue)
+  button.edit-title type='button' title=l(:button_edit)
+```
+
 `AdditionalsTooltip.flash(element, text, duration)` shows a text at once, e.g. the confirmation of a click, and hides it after `duration` milliseconds (default 2000). `AdditionalsTooltip.release(element)` closes the tooltip of an element before its `title` changes, otherwise closing the tooltip later gives back the former title.
 
 ## Sorting

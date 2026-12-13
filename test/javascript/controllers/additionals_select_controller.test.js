@@ -1300,9 +1300,12 @@ describe('AdditionalsSelectController', () => {
         </select>`);
     }
 
-    // jsdom has no layout: the text of the entry gets wider than its room
+    // jsdom has no layout and no stylesheet: the text of the entry gets wider
+    // than its room, which hides it as tom-select-redmine.css does
     function cut(select, text) {
-      Object.defineProperty(chosenElement(select, text).firstElementChild, 'scrollWidth', { value: 200 });
+      const entryText = chosenElement(select, text).firstElementChild;
+      entryText.style.overflow = 'hidden';
+      Object.defineProperty(entryText, 'scrollWidth', { value: 200 });
     }
 
     // the tooltip shows after its delay

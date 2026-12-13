@@ -177,7 +177,7 @@ describe('additionals_stimulus.js', () => {
     let label;
 
     beforeEach(() => {
-      document.body.innerHTML = '<div><span data-cut-title>Wiki pages (versions)</span></div>';
+      document.body.innerHTML = '<div><span data-cut-title style="overflow: hidden">Wiki pages (versions)</span></div>';
       label = document.querySelector('span');
     });
 
@@ -202,9 +202,37 @@ describe('additionals_stimulus.js', () => {
       expect(label.title).toBe('Wiki pages (versions)');
     });
 
+    // A line height below the height of the font lets the letters stand out
+    // of their lines by a pixel or two; a line cut off is a whole line
+    it('gives a text standing out of its lines by a pixel no tooltip', () => {
+      label.style.lineHeight = '20px';
+      room('clientHeight', 40);
+      room('scrollHeight', 41);
+      pointAt();
+
+      expect(label.hasAttribute('title')).toBe(false);
+    });
+
+    it('names the whole text of a text shortened by a line', () => {
+      label.style.lineHeight = '20px';
+      room('clientHeight', 40);
+      room('scrollHeight', 61);
+      pointAt();
+
+      expect(label.title).toBe('Wiki pages (versions)');
+    });
+
     it('names the whole text of a text cut in width', () => {
       room('scrollWidth', 300);
       pointAt();
+
+      expect(label.title).toBe('Wiki pages (versions)');
+    });
+
+    // e.g. a link inside the text, reached with Tab
+    it('names the whole text of a cut text reached with the keyboard', () => {
+      room('scrollHeight', 60);
+      label.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
       expect(label.title).toBe('Wiki pages (versions)');
     });
@@ -218,12 +246,42 @@ describe('additionals_stimulus.js', () => {
       expect(label.hasAttribute('title')).toBe(false);
     });
 
+    // Firefox gives an inline link a scroll width but no client width, though
+    // it hides nothing: only an element hiding its overflow cuts the text
+    it('gives a text no tooltip for a link inside that hides nothing', () => {
+      label.innerHTML = '<a href="/issues/3">Wiki pages (versions)</a>';
+      Object.defineProperty(label.firstElementChild, 'scrollWidth', { value: 300 });
+      pointAt();
+
+      expect(label.hasAttribute('title')).toBe(false);
+    });
+
     it('keeps a title of its own', () => {
       label.title = 'Explanation';
       room('scrollHeight', 60);
       pointAt();
 
       expect(label.title).toBe('Explanation');
+    });
+
+    // The room may grow (a wider column, a resized window) and the text may
+    // change (edited in place) after the pointer came the first time
+    it('takes its tooltip back once the text is shown in full', () => {
+      room('scrollHeight', 60);
+      pointAt();
+      room('scrollHeight', 0);
+      pointAt();
+
+      expect(label.hasAttribute('title')).toBe(false);
+    });
+
+    it('names the changed text of a text still cut', () => {
+      room('scrollHeight', 60);
+      pointAt();
+      label.textContent = 'Wiki pages (all versions)';
+      pointAt();
+
+      expect(label.title).toBe('Wiki pages (all versions)');
     });
   });
 });

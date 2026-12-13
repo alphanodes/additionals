@@ -13,13 +13,13 @@ class AdditionalsAssetLoaderHelperTest < Additionals::HelperTest
     assert_match %r{/plugin_assets/additionals/}, html
   end
 
-  def test_emits_both_css_and_js_for_dhtmlxgantt
-    html = additionals_library_load :dhtmlxgantt
+  def test_emits_both_css_and_js_for_select_fields
+    html = additionals_library_load :select_fields
 
     assert_match(/<link\b/, html)
-    assert_match(/href=.+dhtmlxgantt/, html)
+    assert_match(/href=.+tom-select/, html)
     assert_match(/<script\b/, html)
-    assert_match(/src=.+dhtmlxgantt/, html)
+    assert_match(/src=.+tom-select\.complete/, html)
   end
 
   def test_chartjs_meta_emits_core_and_three_plugins
@@ -88,8 +88,8 @@ class AdditionalsAssetLoaderHelperTest < Additionals::HelperTest
   end
 
   def test_library_urls_keep_the_order_of_a_package
-    types = additionals_library_urls[:dhtmlxgantt].pluck :type
+    types = additionals_library_urls[:select_fields].pluck :type
 
-    assert_equal %i[css js], types
+    assert_equal %i[css css js js], types
   end
 end

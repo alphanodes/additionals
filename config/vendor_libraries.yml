@@ -53,20 +53,6 @@ chartjs_treemap:
   - source: dist/chartjs-chart-treemap.min.js.map
     target: assets/javascripts/vendor/chartjs-chart-treemap.min.js.map
     sha256: 795c5123f8bc0aa8da8573ea6c9ab3f40e683bdd6d76445b5f29496b14eee662
-dhtmlxgantt:
-  package: dhtmlx-gantt
-  version: 9.1.4
-  title: dhtmlxGantt
-  constraint: "~> 9.1"
-  reason: version 10 removed features from the community edition which are still in
-    use
-  files:
-  - source: codebase/dhtmlxgantt.js
-    target: assets/javascripts/vendor/dhtmlxgantt.js
-    sha256: b30e51c61c357e37e4ab0966d67aa96a22650772286e42027ce605e0c00b262b
-  - source: codebase/dhtmlxgantt.css
-    target: assets/stylesheets/dhtmlxgantt.css
-    sha256: b538141aac6b42f66100ce97d48584b9516e3acbbceb97d6321277c8508f3a30
 mermaid:
   package: mermaid
   version: 12.4.1

@@ -61,8 +61,8 @@ module Additionals
       assert_equal 1, colorschemes_count
     end
 
-    def test_resolves_dhtmlxgantt_emits_css_and_js
-      result = Registry.resolve :dhtmlxgantt
+    def test_resolves_select_fields_emits_css_and_js
+      result = Registry.resolve :select_fields
       types = result.map(&:type)
 
       assert_includes types, :css

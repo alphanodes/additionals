@@ -16,6 +16,7 @@
 - Key figures above charts break long words of their label inside the figure instead of running over its border
 - Security: dashboards of a type restricted to some users (e.g. administrators) can only be created by them
 - Chart.js 4.6.3, Chart.js sankey 0.25.0
+- dhtmlxGantt is no longer included
 
 ## 4.7.0
 

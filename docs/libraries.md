@@ -11,7 +11,6 @@
 | `chartjs_annotation`, `chartjs_colorschemes`, `chartjs_datalabels` | A single Chart.js plugin |
 | `chartjs_matrix` | The matrix chart type of Chart.js |
 | `chartjs_sankey`, `chartjs_treemap` | The sankey or treemap chart type of Chart.js, with `chartjs` |
-| `dhtmlxgantt` | dhtmlxGantt with its styles |
 | `mermaid` | mermaid with `AdditionalsMermaid.render`, which draws the diagrams |
 | `query_chart` | Styles of query chart blocks and their settings form |
 | `select_fields` | The library behind the [select fields](select-fields.md) with its styles and the filter registry |
@@ -79,6 +78,6 @@ bundle exec rake redmine:additionals:vendor:update NAME=mermaid VERSION=12.2.0
 
 A source map ships when the package has one; list it in `files` like `chart.umd.js.map`. `update` removes the comment pointing to a map the library does not ship, as Propshaft warns about the missing map whenever it compiles the file, and the test checks that no bundled file points to one.
 
-A library that must stay on a major version gets a `constraint` (a RubyGems requirement such as `"~> 9.1"`) and a `reason` in the manifest: `outdated` and `update` then only consider versions within it, `outdated` names the reason, and `update` refuses a `VERSION` outside it. dhtmlxGantt stays on 9.1, version 10 removed features from the community edition.
+A library that must stay on a major version gets a `constraint` (a RubyGems requirement such as `"~> 9.1"`) and a `reason` in the manifest: `outdated` and `update` then only consider versions within it, `outdated` names the reason, and `update` refuses a `VERSION` outside it.
 
 The patched colorschemes plugin is not listed and is updated by hand.

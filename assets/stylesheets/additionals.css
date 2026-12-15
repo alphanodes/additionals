@@ -455,6 +455,82 @@ span.macro-not-available {
   font-style: italic;
 }
 
+/* A section that opens its content, a <details> without any JavaScript: the
+   summary is a bar that names it, with what belongs to its right edge as last
+   child. Neither the bar nor the content has a border, so a section fits into
+   a box or a card as well. The arrow is drawn here, so themes and emoji fonts
+   cannot change its look. */
+.additionals-collapsible {
+  margin-bottom: 0.4em;
+}
+
+.additionals-collapsible > summary {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  padding: 0.7em 1em;
+  cursor: pointer;
+  list-style: none;
+  background: var(--oc-gray-1);
+  border-radius: var(--a-control-border-radius);
+}
+
+.additionals-collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+.additionals-collapsible > summary::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  content: '';
+  border: solid var(--a-color-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.additionals-collapsible[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.additionals-collapsible > summary:hover {
+  background: var(--oc-gray-2);
+}
+
+.additionals-collapsible .collapsible-title {
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: center;
+  font-size: var(--a-font-size-base);
+  font-weight: bold;
+}
+
+/* a long name wraps instead of squeezing its icon */
+.additionals-collapsible .collapsible-title .icon-svg {
+  flex: none;
+}
+
+.additionals-collapsible .collapsible-info {
+  display: inline-flex;
+  gap: 1em;
+  margin-left: auto;
+  color: var(--a-color-text-muted);
+}
+
+/* one below the other for the same kind of number in a list of sections */
+.additionals-collapsible .collapsible-info > span {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 3.7em;
+}
+
+.additionals-collapsible > :not(summary) {
+  padding: 0.6em 1em 1em;
+}
+
 /* A list macro whose lines carry a number of their own (Additionals::FieldList):
    the number is text in the document, so it survives the pdf export and the
    browser search. Only its column comes from here - without this file the

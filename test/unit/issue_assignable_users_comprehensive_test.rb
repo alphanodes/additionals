@@ -9,64 +9,56 @@ class IssueAssignableUsersComprehensiveTest < Additionals::TestCase
     prepare_tests
   end
 
-  # CRITICAL: Test basic tracker-specific workflow functionality
-  def test_issue_assignable_users_respects_workflow_permissions
-    project = projects :projects_001
-    tracker = project.trackers.order(:id).first
-
-    # Create specific workflow transition for tracker
+  # Like Redmine (https://www.redmine.org/issues/23172): Dave Lopper is a developer
+  # in eCookbook, whose role sees the issues of Bug and Support request only. An
+  # issue of Feature request goes to nobody who cannot see it, in every way the
+  # assignable users are asked for.
+  def test_issue_assignable_users_only_offer_members_who_see_the_tracker
     role = roles :roles_002
-    status_from = IssueStatus.order(:id).first
-    status_to = IssueStatus.order(:id).last
-
-    # Create workflow transition that requires specific role
-    WorkflowTransition.create!(
-      tracker_id: tracker.id,
-      role_id: role.id,
-      old_status_id: status_from.id,
-      new_status_id: status_to.id
-    )
-
-    # Create user with workflow role
-    user_with_workflow = User.create!(
-      login: 'workflowuser',
-      firstname: 'Workflow',
-      lastname: 'User',
-      mail: 'workflowuser@example.com',
-      status: User::STATUS_ACTIVE
-    )
-    Member.create! project: project, principal: user_with_workflow, roles: [role]
-
-    # Create user without workflow role
-    role_without_workflow = roles :roles_003
-    user_without_workflow = User.create!(
-      login: 'noworkflowuser',
-      firstname: 'NoWorkflow',
-      lastname: 'User',
-      mail: 'noworkflowuser@example.com',
-      status: User::STATUS_ACTIVE
-    )
-    Member.create! project: project, principal: user_without_workflow, roles: [role_without_workflow]
-
+    role.set_permission_trackers :view_issues, [1, 3]
+    role.save!
+    project = projects :projects_001
+    user = users :users_003
     User.current = users :users_001
 
-    # Test tracker-specific assignable users
-    assignable = project.assignable_users tracker
-    assignable_general = project.assignable_users # No tracker
+    assert_includes project.assignable_users(trackers(:trackers_001)), user
+    assert_not_includes project.assignable_users(trackers(:trackers_002)), user
+    assert_not_includes Issue.new(project:, tracker: trackers(:trackers_002)).assignable_users, user
+    assert_not_includes Additionals::AssignableUsersOptimizer.issue_assignable_users(project, tracker: trackers(:trackers_002)), user
+    # without a tracker every assignable member counts
+    assert_includes project.assignable_users, user
+  end
 
-    # User with workflow should be in tracker-specific list
-    assert_includes assignable, user_with_workflow,
-                    'User with workflow role should be assignable for tracker-specific issues'
+  # Workflows do not decide: a role without any transition for the tracker still
+  # gets its issues, a role with transitions that cannot see them does not; the
+  # same for groups
+  def test_issue_assignable_users_ignore_the_workflow_of_the_tracker
+    project = projects :projects_001
+    tracker = trackers :trackers_002
+    seeing = Role.create! name: 'Sees all, no workflow', assignable: true, permissions: %i[view_issues]
+    blind = Role.create! name: 'Workflow, sees bugs only', assignable: true, permissions: %i[view_issues]
+    blind.set_permission_trackers :view_issues, [1]
+    blind.save!
+    WorkflowTransition.create! tracker_id: tracker.id, role_id: blind.id,
+                               old_status_id: IssueStatus.order(:id).first.id, new_status_id: IssueStatus.order(:id).last.id
+    seeing_user = User.generate!
+    blind_user = User.generate!
+    seeing_group = Group.generate!
+    blind_group = Group.generate!
+    { seeing_user => seeing, blind_user => blind, seeing_group => seeing, blind_group => blind }.each do |principal, role|
+      Member.create! project:, principal:, roles: [role]
+    end
+    User.current = users :users_001
 
-    # Both users should be in general assignable users (no workflow filtering)
-    assert_includes assignable_general, user_with_workflow,
-                    'User with workflow role should be in general assignable users'
-    assert_includes assignable_general, user_without_workflow,
-                    'User without workflow role should still be in general assignable users'
+    with_settings issue_group_assignment: '1' do
+      assignable = project.assignable_users tracker
 
-    # Tracker-specific should be subset of general
-    assert_operator assignable.size, :<=, assignable_general.size,
-                    'Tracker-specific assignable users should be subset of general'
+      assert_includes assignable, seeing_user
+      assert_includes assignable, seeing_group
+      assert_not_includes assignable, blind_user
+      assert_not_includes assignable, blind_group
+      assert_equal assignable.to_a.sort, Additionals::AssignableUsersOptimizer.issue_assignable_users(project, tracker:).sort
+    end
   end
 
   # CRITICAL: Test that issues can only be assigned to users with proper roles
@@ -235,46 +227,6 @@ class IssueAssignableUsersComprehensiveTest < Additionals::TestCase
       assert_includes assignable_with_groups, group,
                       'Groups should be assignable when group assignment is enabled'
     end
-  end
-
-  # CRITICAL: Test edge case - tracker without workflow transitions
-  def test_issue_assignable_users_tracker_without_workflow
-    project = projects :projects_001
-
-    # Create new tracker without any workflow transitions
-    tracker_no_workflow = Tracker.create!(
-      name: 'No Workflow Tracker',
-      default_status: IssueStatus.order(:id).first,
-      is_in_roadmap: true
-    )
-    project.trackers << tracker_no_workflow
-
-    # Create user with assignable role
-    assignable_role = Role.create!(
-      name: 'No Workflow Assignable Role',
-      assignable: true,
-      permissions: %i[view_issues add_issues]
-    )
-
-    user = User.create!(
-      login: 'noworkflowuser2',
-      firstname: 'NoWorkflow2',
-      lastname: 'User',
-      mail: 'noworkflowuser2@example.com',
-      status: User::STATUS_ACTIVE
-    )
-    Member.create! project: project, principal: user, roles: [assignable_role]
-
-    User.current = users :users_001
-
-    # Should still return assignable users even without workflow
-    assignable = project.assignable_users tracker_no_workflow
-    assignable_general = project.assignable_users
-
-    # Without workflow filtering, should return same as general
-    assert_includes assignable, user, 'User should be assignable even for tracker without workflow'
-    assert_equal assignable_general.sort, assignable.sort,
-                 'Tracker without workflow should return same as general assignable users'
   end
 
   # CRITICAL: Test issue assignment after user role changes

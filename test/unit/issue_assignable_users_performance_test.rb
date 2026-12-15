@@ -33,7 +33,7 @@ class IssueAssignableUsersPerformanceTest < Additionals::TestCase
                     'Issue assignable_users with tracker should not cause N+1 queries'
   end
 
-  def test_issue_assignable_users_workflow_filtering_works
+  def test_issue_assignable_users_with_and_without_tracker_are_relations
     project = projects :projects_001
     tracker = project.trackers.order(:id).first
 
@@ -50,7 +50,7 @@ class IssueAssignableUsersPerformanceTest < Additionals::TestCase
     assert users_with_tracker.any?, 'Should have some assignable users with tracker'
     assert users_without_tracker.any?, 'Should have some assignable users without tracker'
 
-    # Tracker filtering might reduce the list (depending on workflow setup)
+    # The tracker leaves out members who cannot see its issues
     assert_operator users_with_tracker.size, :<=, users_without_tracker.size,
                     'Tracker filtering should not increase user count'
 

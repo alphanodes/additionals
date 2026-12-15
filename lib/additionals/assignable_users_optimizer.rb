@@ -290,28 +290,15 @@ module Additionals
 
     # Issue assignable users returning ActiveRecord::Relation for backward compatibility
     # @param project [Project] The project to get assignable users for
-    # @param tracker [Tracker, nil] Optional tracker for workflow filtering
+    # @param tracker [Tracker, nil] Optional tracker: only members who may see its issues
     # @return [ActiveRecord::Relation] Relation of assignable users
     def issue_assignable_users_relation(project, tracker: nil)
       return Principal.where Additionals::SQL_NO_RESULT_CONDITION unless project
 
       # No tracker filtering needed, use basic project assignable users
-      return project_assignable_users_relation project unless tracker && defined?(WorkflowTransition)
+      return project_assignable_users_relation project unless tracker
 
-      role_ids = visible_assignable_role_ids project: project
-      return Principal.where Additionals::SQL_NO_RESULT_CONDITION if role_ids.empty?
-
-      # Get workflow role IDs for this tracker
-      workflow_role_ids = WorkflowTransition
-                          .where(tracker_id: tracker.id)
-                          .distinct
-                          .pluck(:role_id)
-
-      # If no workflow rules exist for this tracker, return all assignable users
-      return project_assignable_users_relation project if workflow_role_ids.empty?
-
-      # Intersect assignable roles with workflow roles
-      final_role_ids = role_ids & workflow_role_ids
+      final_role_ids = tracker_assignable_role_ids project, tracker
       return Principal.where Additionals::SQL_NO_RESULT_CONDITION if final_role_ids.empty?
 
       # Use SQL subquery to avoid DISTINCT + ORDER BY problems
@@ -330,35 +317,38 @@ module Additionals
 
     # Array-based implementation for Issue assignable users (with tracker support)
     # @param project [Project] The project to get assignable users for
-    # @param tracker [Tracker, nil] Optional tracker for workflow filtering
+    # @param tracker [Tracker, nil] Optional tracker: only members who may see its issues
     # @return [Array<User>] Array of assignable users
     def issue_assignable_users(project, tracker: nil)
       return [] unless project
 
       # Start with basic project assignable users for issues
       users = project_assignable_users project
-      return users unless tracker && defined?(WorkflowTransition)
+      return users unless tracker
 
-      # Get all workflow role IDs for this tracker in a single query (instead of N+1)
-      workflow_role_ids = WorkflowTransition
-                          .where(tracker_id: tracker.id)
-                          .distinct
-                          .pluck(:role_id)
+      # Principals with an assignable role that sees the issues of the tracker, in one query
+      role_ids = tracker_assignable_role_ids project, tracker
+      principal_ids = Member.joins(:roles)
+                            .where(project_id: project.id,
+                                   user_id: users.map(&:id),
+                                   roles: { id: role_ids })
+                            .distinct
+                            .pluck(:user_id)
+                            .to_set
 
-      return users if workflow_role_ids.empty?
+      users.select { |principal| principal_ids.include? principal.id }
+    end
 
-      # Get principal-role mappings for all users/groups in a single query (instead of N+1)
-      principal_ids = users.map(&:id)
-      principals_with_workflow_roles = Member
-                                       .joins(:roles)
-                                       .where(project_id: project.id,
-                                              user_id: principal_ids,
-                                              roles: { id: workflow_role_ids })
-                                       .distinct
-                                       .pluck(:user_id)
-                                       .to_set
-
-      users.select { |principal| principals_with_workflow_roles.include? principal.id }
+    # Assignable roles visible to the current user whose members may see the
+    # issues of the tracker, as Project#assignable_users of Redmine
+    # (https://www.redmine.org/issues/23172): an issue goes to nobody who cannot
+    # see it. A handful of roles, checked in Ruby like Redmine does.
+    # @param project [Project] The project context for hidden roles
+    # @param tracker [Tracker] The tracker of the issue
+    # @return [Array<Integer>] Role IDs
+    def tracker_assignable_role_ids(project, tracker)
+      viewing_role_ids = Role.where(assignable: true).filter_map { |role| role.id if role.permissions_tracker? :view_issues, tracker }
+      visible_assignable_role_ids(project:) & viewing_role_ids
     end
 
     # Optimized implementation for log_time specific users

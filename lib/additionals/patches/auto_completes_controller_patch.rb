@@ -19,7 +19,7 @@ module Additionals
 
       module InstanceMethods
         def issue_assignee
-          scope = Principal.assignable_for_issues @project
+          scope = issue_assignee_scope
 
           render_params = { search_term: @search_term }
           render_params[:with_me] = RedminePluginKit.true? params[:with_me] if params.key? :with_me
@@ -89,6 +89,15 @@ module Additionals
         end
 
         private
+
+        # Assignable principals of the project; with the tracker of an issue form
+        # only those who may see its issues, as in the assignee select of Redmine
+        def issue_assignee_scope
+          tracker = @project && params[:tracker_id].present? && @project.trackers.find_by(id: params[:tracker_id])
+          return Principal.assignable_for_issues @project unless tracker
+
+          ::Additionals::AssignableUsersOptimizer.issue_assignable_users_relation @project, tracker:
+        end
 
         # Mirrors the user scope of Additionals::Patches::UserFormatPatch#possible_values_records
         # so the suggestions of select fields match the plain <select> options:

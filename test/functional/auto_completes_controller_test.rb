@@ -56,6 +56,27 @@ class AutoCompletesControllerTest < Additionals::ControllerTest
     end
   end
 
+  # The issue form passes its tracker: only members who may see its issues, as in
+  # the assignee select of Redmine. Dave Lopper is a developer in eCookbook, whose
+  # role sees Bug and Support request only. Without a tracker (filters) he stays.
+  def test_issue_assignee_of_a_tracker_offers_only_members_who_see_it
+    role = roles :roles_002
+    role.set_permission_trackers :view_issues, [1, 3]
+    role.save!
+    @request.session[:user_id] = users(:users_001).id
+    ids = lambda do |params|
+      @request.headers['Accept'] = 'application/json'
+      get :issue_assignee, params: { project_id: 'ecookbook', **params }, xhr: true
+
+      assert_response :success
+      ActiveSupport::JSON.decode(response.body).flat_map { |entry| entry['children'] || [entry] }.pluck('id').map(&:to_s)
+    end
+
+    assert_includes ids.call(tracker_id: 1), '3'
+    assert_not_includes ids.call(tracker_id: 2), '3'
+    assert_includes ids.call({}), '3'
+  end
+
   # Form selects write to an assigned_to_id column, where the filter default 'me' would cast
   # to integer 0 and violate the foreign key. They pass the real user id via me_value instead.
   def test_issue_assignee_with_me_value_replaces_me_id

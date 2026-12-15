@@ -52,7 +52,7 @@ end
 | `grouped_users_auto_completes` | visible members / all visible users, e.g. watchers |
 | `authors_auto_completes` | visible members / active visible users |
 | `assignee_auto_completes` | assignable principals of the project / all assignable principals |
-| `issue_assignee_auto_completes` | `Principal.assignable_for_issues`, respects the workflow of the tracker |
+| `issue_assignee_auto_completes` | `Principal.assignable_for_issues`: members with an assignable role, for filters without a tracker |
 | `grouped_principals_auto_completes` | users and groups, assignable as above |
 | `custom_field_users_auto_completes` | the users of a user custom field (`custom_field_id`) |
 

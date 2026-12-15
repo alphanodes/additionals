@@ -6,6 +6,12 @@ module Additionals
   # (https://www.redmine.org/issues/1459). A plugin that manages holidays
   # itself prepends its own answer, which then applies everywhere.
   class Holidays
+    # The sorted holidays for everybody, read once per request or job, see
+    # sorted_dates
+    class Current < ActiveSupport::CurrentAttributes
+      attribute :sorted_dates
+    end
+
     class << self
       # Sorted dates off for everybody, within range or all without one
       def dates(range = nil)
@@ -19,6 +25,17 @@ module Additionals
 
       def holiday?(date)
         dates(date..date).any?
+      end
+
+      # Sorted dates off for everybody, cached for the request or job: for
+      # scheduling, which asks for every relation and issue
+      def sorted_dates
+        Current.sorted_dates ||= dates
+      end
+
+      # A plugin managing holidays clears it when one is saved or deleted
+      def clear_cache
+        Current.reset
       end
 
       # TODO(Redmine 7.0 EOL): drop the check

@@ -259,7 +259,7 @@ module Additionals
                         { target: QueriesHelper, patch: 'QueriesHelper' },
                         { target: Redmine::FieldFormat::UserFormat, patch: 'UserFormat' },
                         { target: Redmine::Views::ApiTemplateHandler, patch: 'ApiTemplateHandler' },
-                        { target: Redmine::Plugin, patch: 'Plugin' }]
+                        { target: Redmine::Plugin, patch: 'Plugin' }, *date_calculation_patches]
 
       # Filter search types based on disabled modules
       Redmine::Search.singleton_class.prepend Additionals::Patches::SearchPatch
@@ -305,6 +305,13 @@ module Additionals
 
       # API extensions of all plugins
       ApiExtensions.load!
+    end
+
+    # Redmine 7.0 schedules issues around the holidays of Additionals::Holidays
+    # as Redmine 7.1 does around its non-working dates
+    # TODO(Redmine 7.0 EOL): remove with the patch
+    def date_calculation_patches
+      defined?(::NonWorkingDate) ? [] : [{ target: Redmine::Utils::DateCalculation, patch: 'DateCalculation' }]
     end
 
     def add_wiki_formatting_patches

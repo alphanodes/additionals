@@ -17,6 +17,7 @@
 - Security: dashboards of a type restricted to some users (e.g. administrators) can only be created by them
 - Chart.js 4.6.3, Chart.js sankey 0.25.0
 - dhtmlxGantt is no longer included
+- With Redmine 7.0, issues are scheduled around the holidays for everybody of a plugin that manages holidays, as with Redmine 7.1 around its non-working dates
 
 ## 4.7.0
 

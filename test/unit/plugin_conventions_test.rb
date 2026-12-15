@@ -26,7 +26,9 @@ class PluginConventionsTest < Additionals::TestCase
   # does nothing - and every other test still passes. This is the only place that
   # notices.
   def test_every_patch_reaches_a_class
-    assert_plugin_patches_applied Additionals
+    # Redmine 7.1 skips its non-working dates itself, the patch is for 7.0 only
+    # TODO(Redmine 7.0 EOL): remove the condition with the patch
+    assert_plugin_patches_applied Additionals, conditional: defined?(::NonWorkingDate) ? %w[DateCalculation] : []
   end
 
   # Overrides belong to this plugin by the prefix of their name, so overrides

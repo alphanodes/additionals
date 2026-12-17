@@ -778,6 +778,7 @@ class AdditionalsSelectController extends Controller {
 
     this.observer?.disconnect();
     this.element.removeEventListener('change', this.syncOnChange);
+    window.removeEventListener('pageshow', this.syncOnChange);
     // a search on its way asks nothing and takes no answer any longer
     this.field.gone = true;
     destroyLibrary(this.element);
@@ -833,6 +834,9 @@ class AdditionalsSelectController extends Controller {
       if (values.join('\n') !== this.instance.items.join('\n')) { this.sync(); }
     };
     this.element.addEventListener('change', this.syncOnChange);
+    // After going back or a reload the browser fills in what it remembers of the
+    // select, later than this field is set up and without any event of the select.
+    window.addEventListener('pageshow', this.syncOnChange);
 
     this.observer = new MutationObserver((mutations) => {
       const unknownOption = mutations.some((mutation) => Array.from(mutation.addedNodes).some((node) => (

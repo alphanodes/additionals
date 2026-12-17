@@ -808,6 +808,23 @@ describe('AdditionalsSelectController', () => {
       expect(chosenTexts(select)).toEqual(['Office » Process']);
     });
 
+    it('shows what the browser fills into the select after going back', async () => {
+      const select = await render(`
+        <select multiple data-controller="additionals-select">
+          <option value="1" selected>Office</option>
+          <option value="2" selected>Process</option>
+        </select>`);
+      // the browser changes the select without telling it
+      select.options[0].selected = false;
+
+      expect(chosenTexts(select)).toEqual(['Office', 'Process']);
+
+      window.dispatchEvent(new Event('pageshow'));
+
+      expect(chosenTexts(select)).toEqual(['Process']);
+      expect(Array.from(select.selectedOptions, (option) => option.value)).toEqual(['2']);
+    });
+
     it('shows the selection text an option of the page brings', async () => {
       const select = await render(`
         <select data-controller="additionals-select">

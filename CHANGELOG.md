@@ -10,6 +10,7 @@
 - Works without jQuery UI, which Redmine 7.1 no longer loads; with Redmine 7.0, tooltips look as in Redmine 7.1, also for content loaded later (for plugins see `docs/tooltips-and-sorting.md`)
 - Plugins show content that opens below its name with a shared style and without JavaScript (see `docs/collapsible-sections.md`)
 - Fix forms of a page restored with the back button of the browser, which could not be sent again
+- Fix select fields that showed other values than they sent after going back to a form or reloading it
 - With Redmine 7.1, notes and changes of plugin entries keep making their author and assignee watchers like issues
 - Texts with quotes or apostrophes, for example French translations, no longer show as `&#39;` or `&quot;` in Slim views that plugins insert into Redmine pages
 - Dashboards: names are unique per dashboard type and project, deleting a dashboard returns to its page

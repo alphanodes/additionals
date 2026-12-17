@@ -168,6 +168,8 @@
   }
 
   function renderNode(node) {
+    // Mermaid 13 puts the class mermaid on the SVG it draws as well
+    if (node.matches('svg')) {return Promise.resolve();}
     if (node.dataset.processed === 'true' || !node.parentElement || coreDiagram(node)) {return Promise.resolve();}
     if (pending.has(node)) {return pending.get(node);}
 

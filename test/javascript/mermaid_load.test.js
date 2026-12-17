@@ -157,6 +157,18 @@ describe('AdditionalsMermaid', () => {
     expect(libraryRender).not.toHaveBeenCalled();
   });
 
+  // Mermaid 13 puts the class mermaid on the SVG it draws: its text is no source
+  it('does not take a drawn SVG for a diagram', async () => {
+    document.body.innerHTML = '<div><div class="mermaid" data-processed="true"><svg class="mermaid mermaid-gantt"><text>Roadmap</text></svg></div></div>';
+    const svg = document.querySelector('svg');
+    setShown(svg, true);
+
+    await render('.mermaid');
+
+    expect(libraryRender).not.toHaveBeenCalled();
+    expect(svg.innerHTML).toBe('<text>Roadmap</text>');
+  });
+
   // mermaid.render leaves its own output in the node: mermaid.run gets the
   // source back and shows the real error in place of the diagram
   it('shows the error of an invalid diagram through mermaid.run with its source', async () => {

@@ -73,6 +73,8 @@ end
 | `min_input_length` | Characters to type before searching |
 | `width` | Width of the field, default `90%` |
 
+After going back to a page or reloading it the browser may fill in what it remembers of the form. The field then shows the values its select has, which are the ones the form sends. A chosen entry of the server is no option of the page loaded again, the browser cannot bring it back and may leave the field empty.
+
 A value changed after the field is set up (e.g. `data-additionals-select-tags-value` set from JavaScript) sets the field up again.
 
 The list offers no blank option, the placeholder stands for it; a field that may be emptied uses `allow_clear`.

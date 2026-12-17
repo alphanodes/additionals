@@ -808,6 +808,20 @@ describe('AdditionalsSelectController', () => {
       expect(chosenTexts(select)).toEqual(['Office » Process']);
     });
 
+    it('shows the selection text an option of the page brings', async () => {
+      const select = await render(`
+        <select data-controller="additionals-select">
+          <option value="1">Office</option>
+          <option value="2" data-selection="Process" selected>» Process</option>
+        </select>`);
+
+      expect(chosenTexts(select)).toEqual(['Process']);
+
+      openField(select);
+
+      expect(entryTexts()).toEqual(['Office', '» Process']);
+    });
+
     it('shows the selection text of the server before the selection of the renderer', async () => {
       serverAnswers([{ id: 7, text: 'Kurt', email: 'kurt@example.com', selection: 'Office » Kurt' }]);
       const select = await render(`

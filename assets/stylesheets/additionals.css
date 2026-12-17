@@ -462,6 +462,15 @@ span.macro-not-available {
    cannot change its look. */
 .additionals-collapsible {
   margin-bottom: 0.4em;
+  border: 1px solid var(--oc-gray-4);
+  border-radius: var(--a-control-border-radius);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+/* in a box the box itself frames the section */
+.box .additionals-collapsible {
+  border: 0;
+  box-shadow: none;
 }
 
 .additionals-collapsible > summary {
@@ -472,7 +481,16 @@ span.macro-not-available {
   cursor: pointer;
   list-style: none;
   background: var(--oc-gray-1);
-  border-radius: var(--a-control-border-radius);
+
+  /* Fits into the corners of the frame. Hiding the overflow of the section would do so
+     too, but next to a floating label the section then shrinks to nothing. */
+  border-radius: calc(var(--a-control-border-radius) - 1px);
+}
+
+.additionals-collapsible[open] > summary {
+  border-bottom: 1px solid var(--oc-gray-3);
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 .additionals-collapsible > summary::-webkit-details-marker {

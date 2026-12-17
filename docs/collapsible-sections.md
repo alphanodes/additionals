@@ -1,6 +1,6 @@
 # Collapsible Sections
 
-A list whose entries open their details uses the class `additionals-collapsible` on a `<details>`. The browser opens and closes it, also with the keyboard, so it needs no JavaScript. The styles are part of `additionals.css`, which is loaded on every page. The name stands in a grey bar, the content below it. Neither has a border, so a section also fits into a box or a card, and a page needs no styles of its own for it.
+A list whose entries open their details uses the class `additionals-collapsible` on a `<details>`. The browser opens and closes it, also with the keyboard, so it needs no JavaScript. The styles are part of `additionals.css`, which is loaded on every page. The name stands in a grey bar, the content below it, both in one frame. In a `.box` the section has no frame of its own, the box is the frame. A page needs no styles of its own for it.
 
 ```slim
 details.additionals-collapsible

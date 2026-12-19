@@ -27,6 +27,9 @@ class HolidaysTest < Additionals::TestCase
     assert_equal [Date.new(2030, 5, 1)], Additionals::Holidays.dates(Date.new(2030, 1, 1)..Date.new(2030, 6, 30))
     assert_equal [Date.new(2030, 5, 1), Date.new(2030, 12, 25)], Additionals::Holidays.dates
     assert_equal Additionals::Holidays.dates, Additionals::Holidays.dates_for(users(:users_002))
+    assert_equal({ users(:users_002).id => [Date.new(2030, 5, 1)], users(:users_003).id => [Date.new(2030, 5, 1)] },
+                 Additionals::Holidays.dates_by_user([users(:users_002), users(:users_003)],
+                                                     Date.new(2030, 1, 1)..Date.new(2030, 6, 30)))
     assert Additionals::Holidays.holiday?(Date.new(2030, 12, 25))
     assert_not Additionals::Holidays.holiday?(Date.new(2030, 12, 24))
   end

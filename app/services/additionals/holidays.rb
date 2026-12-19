@@ -23,6 +23,12 @@ module Additionals
         dates range
       end
 
+      # { user id => sorted dates off } for a list of users, as dates_for for each
+      # of them; a plugin with regional holidays loads them at once
+      def dates_by_user(users, range = nil)
+        users.to_h { |user| [user.id, dates_for(user, range)] }
+      end
+
       def holiday?(date)
         dates(date..date).any?
       end

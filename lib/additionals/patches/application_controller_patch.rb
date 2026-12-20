@@ -87,6 +87,25 @@ module Additionals
         def flash_escape(text)
           ERB::Util.html_escape(text.to_s).to_str
         end
+
+        # Whether the request is signed in with the credentials of the REST API
+        # (key, OAuth, HTTP Basic). Core takes them for every action in
+        # accept_api_auth, with or without .json or .xml, so a page or an export
+        # can be asked for with an API key. Without .json or .xml a session or
+        # the Atom key of a feed come first. While core is still finding the user
+        # (find_current_user), the caller names it.
+        def additionals_api_authenticated?(user = User.current)
+          return false unless user&.logged? && Setting.rest_api_enabled? && accept_api_auth?
+          return true if api_request?
+
+          session[:user_id] != user.id && !additionals_atom_key_authenticated?(user)
+        end
+
+        # As core takes the Atom key: for a feed by its extension only
+        def additionals_atom_key_authenticated?(user)
+          params[:format] == 'atom' && params[:key].present? && request.get? && accept_atom_auth? &&
+            Token.find_active_user('feeds', params[:key].to_s) == user
+        end
       end
     end
   end

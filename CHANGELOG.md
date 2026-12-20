@@ -22,6 +22,7 @@
 - Assignee selection of an issue offers only members who may see the issues of its tracker again, as Redmine does; workflows no longer decide who is offered
 - With Redmine 7.0, issues are scheduled around the holidays for everybody of a plugin that manages holidays, as with Redmine 7.1 around its non-working dates
 - Plugins count working days with one company calendar (`Additionals::WorkingDays`): the non-working week days of Redmine, none with all seven set off as in Redmine, and the holidays for everybody
+- Controllers ask `additionals_api_authenticated?` whether a request is signed in with REST API credentials, as Redmine takes them for pages and exports too, not only for `.json` and `.xml`
 
 ## 4.7.0
 

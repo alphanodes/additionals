@@ -569,6 +569,7 @@ module Additionals
     # Every setting has a name, the one its form shows (see
     # assert_settings_tile_labels): the search of the extended settings finds
     # it by that name. A tile complements only a tab of Redmine that exists.
+    # Every text field has its width (see assert_settings_tile_text_field_widths).
     def assert_settings_tiles_declare_their_fields(plugin)
       tiles = SettingsTiles.all.select { |tile| tile.plugin == plugin.to_s && tile.form? }
 
@@ -592,7 +593,20 @@ module Additionals
 
         assert_empty names.uniq - tile.settings.keys.map(&:to_s), "undeclared fields of tile #{tile.key}"
         assert_settings_tile_labels tile
+        assert_settings_tile_text_field_widths tile
       end
+    end
+
+    # Without a width of its own a text field is as narrow as the browser makes
+    # it (about 20 characters), which cuts off urls, addresses and keys. The
+    # page of a tile gives none: a field has a size or lies in .fixed-form.
+    def assert_settings_tile_text_field_widths(tile)
+      selector = %w[text url email password search].map { |type| "#content form input[type=#{type}]" }.join ', '
+      narrow = css_select(selector).filter_map do |field|
+        field['name'] unless field['size'].present? || field.ancestors('.fixed-form').any?
+      end
+
+      assert_empty narrow, "text fields of tile #{tile.key} without size and outside of .fixed-form"
     end
 
     # Each setting of a tile has a name its form shows: the label of its

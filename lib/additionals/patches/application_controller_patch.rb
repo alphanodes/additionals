@@ -115,8 +115,13 @@ module Additionals
 
         # As core takes the Atom key: for a feed by its extension only
         def additionals_atom_key_authenticated?(user)
-          params[:format] == 'atom' && params[:key].present? && request.get? && accept_atom_auth? &&
-            Token.find_active_user('feeds', params[:key].to_s) == user
+          additionals_atom_key_request? && Token.find_active_user('feeds', params[:key].to_s) == user
+        end
+
+        # Whether core tries the key of the request as Atom key first, before it
+        # tries it as API key (find_current_user)
+        def additionals_atom_key_request?
+          params[:format] == 'atom' && params[:key].present? && request.get? && accept_atom_auth?
         end
       end
     end

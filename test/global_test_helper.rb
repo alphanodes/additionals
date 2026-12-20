@@ -828,6 +828,24 @@ module Additionals
       assert_empty inline, 'Charts drawn in a view instead of from a payload (AdditionalsChart#payload)'
     end
 
+    # A permission check of an export that compares params[:format] or
+    # request.format lets the export through, when the address has no extension
+    # and the Accept header names the format: Rails negotiates from it.
+    # additionals_export_requested? takes both.
+    def assert_export_checks_through_additionals(plugin_id)
+      directory = Redmine::Plugin.find(plugin_id).directory
+      hits = Dir.glob('{app,lib}/**/*.rb', base: directory).sort!.flat_map do |file|
+        File.readlines(File.join(directory, file)).each_with_index.filter_map do |line, index|
+          next unless line.match?(/params\[:format\]|request\.format\.\w+\?/) &&
+                      line.match?(/allowed_to\?|export_allowed\?|deny_access|render_403/)
+
+          "#{file}:#{index + 1}: #{line.strip}"
+        end
+      end
+
+      assert_empty hits, "export check without additionals_export_requested?:\n#{hits.join "\n"}"
+    end
+
     # A live search advertises its search terms with info_fields. A term without
     # a filter finds nothing, and no feature test notices that.
     def assert_live_search_fields_filterable(plugin_id)

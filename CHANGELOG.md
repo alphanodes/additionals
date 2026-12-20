@@ -23,6 +23,7 @@
 - With Redmine 7.0, issues are scheduled around the holidays for everybody of a plugin that manages holidays, as with Redmine 7.1 around its non-working dates
 - Plugins count working days with one company calendar (`Additionals::WorkingDays`): the non-working week days of Redmine, none with all seven set off as in Redmine, and the holidays for everybody
 - Controllers ask `additionals_api_authenticated?` whether a request is signed in with REST API credentials, as Redmine takes them for pages and exports too, not only for `.json` and `.xml`
+- Controllers check the permission of an export with `additionals_export_requested?`, which takes the Accept header as Rails does for an address without extension
 - Fix variables of plugins that did not get their type: in `config/configuration.yml`, `0` or `"false"` turned a switch on; numbers as environment variable failed, like `API_LIMIT`
 
 ## 4.7.0

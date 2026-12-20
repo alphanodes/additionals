@@ -101,6 +101,18 @@ module Additionals
           session[:user_id] != user.id && !additionals_atom_key_authenticated?(user)
         end
 
+        # Whether the request asks for one of the formats (e.g. %w[csv xlsx]), for
+        # the permission check of an export. Without an extension Rails negotiates
+        # the format from the Accept header, so a check of params[:format] or
+        # request.format alone lets an export through. Browsers name no export
+        # format there, a request that does counts as export.
+        def additionals_export_requested?(formats)
+          formats = Array(formats).map(&:to_s)
+          return formats.include? params[:format].to_s if params[:format].present?
+
+          request.formats.any? { |mime| formats.include? mime.symbol.to_s }
+        end
+
         # As core takes the Atom key: for a feed by its extension only
         def additionals_atom_key_authenticated?(user)
           params[:format] == 'atom' && params[:key].present? && request.get? && accept_atom_auth? &&

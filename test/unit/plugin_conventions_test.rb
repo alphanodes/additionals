@@ -22,6 +22,12 @@ class PluginConventionsTest < Additionals::TestCase
     prepare_tests
   end
 
+  # Without an extension Rails negotiates the format from the Accept header,
+  # a check of params[:format] or request.format alone lets an export through
+  def test_export_checks_take_the_accept_header
+    assert_export_checks_through_additionals 'additionals'
+  end
+
   # A patch that no add_patch names, or whose target class was renamed, simply
   # does nothing - and every other test still passes. This is the only place that
   # notices.

@@ -216,6 +216,23 @@ module Additionals
 
     private
 
+    # Deface is not reloaded, so its patches are prepended once and not again on every reload
+    def apply_deface_patches
+      # Helpers named like a template must not break the code reload in development
+      prepend_once Deface::Override, Additionals::Patches::DefaceOverridePatch
+      # Overrides apply to HTML templates only, not to the PDF or JS template of the same path
+      prepend_once Deface::Override.singleton_class, Additionals::Patches::DefaceSearchPatch
+      # Text of a Slim partial is escaped once, not twice. The railtie of Deface loads its
+      # Slim converter only if Slim is loaded, which slim-rails of additionals does.
+      require 'deface/slim_converter'
+      prepend_once Deface::SlimConverter, Additionals::Patches::DefaceSlimConverterPatch
+    end
+
+    # A reload brings a new module of the same name, which must not join the chain again
+    def prepend_once(target, patch)
+      target.prepend patch unless target.ancestors.any? { |mod| mod.name == patch.name }
+    end
+
     def setup
       require_supported_database!
       # Before anything reads a setting
@@ -264,18 +281,7 @@ module Additionals
       # Filter search types based on disabled modules
       Redmine::Search.singleton_class.prepend Additionals::Patches::SearchPatch
 
-      # Helpers named like a template must not break the code reload in development.
-      # Deface is not reloaded, so the patch is prepended once and not again on every reload.
-      unless Deface::Override.ancestors.any? { |mod| mod.name == 'Additionals::Patches::DefaceOverridePatch' }
-        Deface::Override.prepend Additionals::Patches::DefaceOverridePatch
-      end
-
-      # Text of a Slim partial is escaped once, not twice. The railtie of Deface loads its
-      # Slim converter only if Slim is loaded, which slim-rails of additionals does.
-      require 'deface/slim_converter'
-      unless Deface::SlimConverter.ancestors.any? { |mod| mod.name == 'Additionals::Patches::DefaceSlimConverterPatch' }
-        Deface::SlimConverter.prepend Additionals::Patches::DefaceSlimConverterPatch
-      end
+      apply_deface_patches
 
       loader.add_global_helper [Additionals::Helpers,
                                 AdditionalsAssetLoaderHelper,

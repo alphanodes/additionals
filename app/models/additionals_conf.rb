@@ -6,11 +6,11 @@ class AdditionalsConf
 
   class << self
     def api_limit
-      @api_limit ||= with_system_default 'API_LIMIT'
+      @api_limit ||= with_system_default 'API_LIMIT', type: 'integer'
     end
 
     def autocomplete_entries
-      @autocomplete_entries ||= with_system_default 'AUTOCOMPLETE_ENTRIES'
+      @autocomplete_entries ||= with_system_default 'AUTOCOMPLETE_ENTRIES', type: 'integer'
     end
 
     # Number of entries an autocomplete returns: the limit a request asks for,
@@ -30,7 +30,8 @@ class AdditionalsConf
     # 4. Constant from this class
     #
     # @param const_var [String] Variable name in UPPERCASE (e.g., 'API_LIMIT')
-    # @param type [String] 'string', 'bool' (via RedminePluginKit.true?), 'array' (space-separated)
+    # @param type [String] 'string', 'bool' (via RedminePluginKit.true?), 'array' (space-separated
+    #   in a string), 'integer' or 'float', for the value of ENV and of configuration.yml alike
     # @param default [Object] Default value if not found in ENV or configuration.yml
     #
     # @example Boolean with environment-aware default
@@ -43,17 +44,9 @@ class AdditionalsConf
     #
     def with_system_default(const_var, type: 'string', default: nil)
       if ENV[const_var].present?
-        env_var = ENV.fetch const_var
-        case type
-        when 'bool'
-          RedminePluginKit.true? env_var
-        when 'array'
-          env_var.strip_split ' '
-        else
-          env_var
-        end
+        cast ENV.fetch(const_var), type
       elsif configured? const_var
-        Redmine::Configuration[const_var.downcase]
+        cast Redmine::Configuration[const_var.downcase], type
       elsif !default.nil?
         default
       else
@@ -62,6 +55,18 @@ class AdditionalsConf
     end
 
     private
+
+    # ENV holds strings, configuration.yml what YAML makes of a value: both
+    # get the type asked for, so 0 or "false" is no switch turned on
+    def cast(value, type)
+      case type
+      when 'bool' then RedminePluginKit.true? value
+      when 'array' then value.is_a?(String) ? value.strip_split(' ') : Array(value).compact_blank
+      when 'integer' then value.to_i
+      when 'float' then value.to_f
+      else value
+      end
+    end
 
     # false is a value too, e.g. to switch off what is on by default; an
     # empty list or string is none

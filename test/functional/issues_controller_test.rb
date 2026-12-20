@@ -16,6 +16,20 @@ class IssuesControllerTest < Additionals::ControllerTest
     manager_role.add_permission! :edit_issue_author
   end
 
+  # A feed renders the descriptions of its entries in the format atom, the
+  # macro has to render its partial as html there as well
+  test 'members macro in a feed' do
+    issues(:issues_001).update! description: '{{members}}'
+    session[:user_id] = 2
+    get :index, params: { project_id: 1, format: 'atom', sort: 'id' }
+
+    assert_response :success
+    content = CGI.unescapeHTML response.body
+
+    assert_not_includes content, 'Error executing'
+    assert_includes content, 'class="user box'
+  end
+
   test 'author field as authorized user in new with change' do
     manager_role = roles :roles_001
     manager_role.add_permission! :change_new_issue_author

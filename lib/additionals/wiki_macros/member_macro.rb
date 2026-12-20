@@ -93,9 +93,10 @@ module Additionals
                          options[:title]
                        end
 
-          render('wiki/user_macros', users:,
-                                     user_roles:,
-                                     list_title:)
+          # A feed renders the text in the format atom
+          render partial: 'wiki/user_macros',
+                 formats: [:html],
+                 locals: { users:, user_roles:, list_title: }
         end
       end
     end

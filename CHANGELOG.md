@@ -2,6 +2,7 @@
 
 ## 4.8.0
 
+- `Additionals.visible_module?` tells global menu entries whether a module is enabled in a visible project, with one query per request for all modules; the issues, spent time, gantt, calendar and news entries of Redmine use it
 - Extended settings: Administration » Extended settings shows the settings of plugins as tiles by topic (issues, users, projects, ...), the settings of additionals included, with a search for tiles and single settings (those of Redmine included), the tabs of the Redmine settings as tiles and links between settings that belong together; its former settings page leads there (see `docs/extended-settings.md`)
 - Plugins extend the REST API answers of Redmine and of other plugins, the issue list included, without copying its templates (see `docs/api-extensions.md`)
 - The project and time entry lists of the REST API load the enabled modules of their projects at once

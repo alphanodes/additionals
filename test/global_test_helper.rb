@@ -626,6 +626,29 @@ module Additionals
       end
     end
 
+    # A global menu entry is shown with its module enabled in a visible project
+    # and gone once no project has the module. The user needs the permission of
+    # the entry, settings of the entry are set by the caller.
+    def assert_menu_item_needs_visible_module(menu, name, module_name, user: users(:users_001))
+      User.current = user
+      node = Redmine::MenuManager.items(menu).root.children.detect { |item| item.name == name }
+
+      assert node, "#{menu} #{name} is not registered"
+
+      projects(:projects_001).enable_module! module_name
+      Additionals::VisibleModules.clear_cache
+
+      assert node.allowed?(user, nil), "#{menu} #{name} with module #{module_name}"
+
+      EnabledModule.where(name: module_name.to_s).delete_all
+      Additionals::VisibleModules.clear_cache
+
+      assert_not node.allowed?(user, nil), "#{menu} #{name} without module #{module_name}"
+    ensure
+      Additionals::VisibleModules.clear_cache
+      User.current = nil
+    end
+
     # matching: counts only the queries matching this pattern, e.g. /additional_taggings/
     def count_sql_queries(matching: nil)
       queries = []

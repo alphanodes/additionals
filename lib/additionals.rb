@@ -52,6 +52,13 @@ module Additionals
       '***'
     end
 
+    # Whether a project module is enabled in any project the user can see, for
+    # the condition of a global menu entry. One query per user and request for
+    # all modules, see VisibleModules.
+    def visible_module?(name, user: User.current)
+      VisibleModules.enabled? name, user:
+    end
+
     def now_with_user_time_zone(user = User.current)
       if user.time_zone.nil?
         Time.current
@@ -311,6 +318,9 @@ module Additionals
 
       # API extensions of all plugins
       ApiExtensions.load!
+
+      # One query for the module conditions of the core application menu
+      VisibleModules.apply_to_core_menu!
     end
 
     # Redmine 7.0 schedules issues around the holidays of Additionals::Holidays

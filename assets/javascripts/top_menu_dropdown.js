@@ -31,7 +31,8 @@ function initTopMenuDropdown() {
     }
 
     const submenu = trigger.parentElement.querySelector('.menu-children');
-    if (!submenu) {
+    // Without entries there is nothing to open, the tap follows the link.
+    if (!submenu?.querySelector('a')) {
       return;
     }
 

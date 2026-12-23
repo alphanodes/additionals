@@ -26,6 +26,7 @@
 - Plugins count working days with one company calendar (`Additionals::WorkingDays`): the non-working week days of Redmine, none with all seven set off as in Redmine, and the holidays for everybody
 - Controllers ask `additionals_api_authenticated?` whether a request is signed in with REST API credentials, as Redmine takes them for pages and exports too, not only for `.json` and `.xml`
 - Controllers check the permission of an export with `additionals_export_requested?`, which takes the Accept header as Rails does for an address without extension
+- The administration entry of the top menu is marked as selected on the start page of the administration
 - Fix the members macro in feeds, which failed for want of a partial in the format of the feed
 - Fix variables of plugins that did not get their type: in `config/configuration.yml`, `0` or `"false"` turned a switch on; numbers as environment variable failed, like `API_LIMIT`
 

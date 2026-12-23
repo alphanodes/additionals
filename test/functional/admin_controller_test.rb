@@ -7,6 +7,19 @@ class AdminControllerTest < Additionals::ControllerTest
     @request.session[:user_id] = 1
   end
 
+  # Only the start page of the administration, not the pages below it
+  def test_index_selects_administration_in_top_menu
+    get :index
+
+    assert_response :success
+    assert_top_menu 'a.administration.selected[href="/admin"]', count: 1
+
+    get :info
+
+    assert_response :success
+    assert_top_menu 'a.administration.selected', count: 0
+  end
+
   def test_info
     get :info
 

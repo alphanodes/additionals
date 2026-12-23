@@ -17,6 +17,9 @@ module Additionals
         # The list of plugins links plugins with extended settings to their tiles
         helper :additionals_settings
 
+        # Named like its entry of the top menu, by which core marks the entry
+        menu_item :administration, only: :index
+
         prepend InstanceOverwriteMethods
       end
 

@@ -84,6 +84,16 @@ describe('initTopMenuDropdown', () => {
       expect(submenus[1].classList.contains('visible')).toBe(true);
     });
 
+    it('follows the link of a parent whose submenu has no entries', () => {
+      const trigger = document.querySelectorAll('.top-submenu')[0];
+      const submenu = trigger.parentElement.querySelector('.menu-children');
+      submenu.replaceChildren();
+      const event = click(trigger);
+
+      expect(submenu.classList.contains('visible')).toBe(false);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
     it('closes the submenu on an outside click', () => {
       click(document.querySelectorAll('.top-submenu')[0]);
       click(document.getElementById('outside'));

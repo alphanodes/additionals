@@ -1,15 +1,15 @@
 ---
 chartjs:
   package: chart.js
-  version: 4.6.3
+  version: 4.6.4
   title: Chart.js
   files:
   - source: dist/chart.umd.js
     target: assets/javascripts/vendor/chart.umd.js
-    sha256: 7d1d695f6f0837c5e13dbda1b4935096bd75dd5de766104b0585a41dce46a67b
+    sha256: 00b420295b61f4b3828c7fa0cce0498028597240923b3576d34242ae5a752fb4
   - source: dist/chart.umd.js.map
     target: assets/javascripts/vendor/chart.umd.js.map
-    sha256: eef25362673192bde6c6edcf3a3387d35a063fbade3025b252ceb35775ee4888
+    sha256: 3981210205a5a9cc7c8824abe269755fda90000780b2a42ed9b48660cf32f82c
 chartjs_annotation:
   package: chartjs-plugin-annotation
   version: 3.1.0
@@ -28,31 +28,31 @@ chartjs_datalabels:
     sha256: 20c08f3d9c6d2ef76df6d6a6f1127c0013339fe32add24222276c398c6308c38
 chartjs_matrix:
   package: chartjs-chart-matrix
-  version: 3.1.0
+  version: 3.1.1
   title: Chart.js chart matrix
   files:
   - source: dist/chartjs-chart-matrix.min.js
     target: assets/javascripts/vendor/chartjs-chart-matrix.min.js
-    sha256: 2e17b70de6f0c0b270eb950a21641f80f74d5aa78326f0dafa09668aa8995d0c
+    sha256: bae89d99ca6122ae7f639370e531cf4cc3b174194eee243d9987f4dafbc69a64
 chartjs_sankey:
   package: chartjs-chart-sankey
-  version: 0.25.0
+  version: 0.25.2
   title: Chart.js chart sankey
   files:
   - source: dist/chartjs-chart-sankey.min.js
     target: assets/javascripts/vendor/chartjs-chart-sankey.min.js
-    sha256: d72e557282bd40d2a4a2d7bc9b3668e4ddbff4c638c058afe1a4071eeb933388
+    sha256: 8fc25f221719545dfe0cd9eb1f79edb200e6c9020c9369450734d4c4e86c07d9
 chartjs_treemap:
   package: chartjs-chart-treemap
-  version: 5.0.2
+  version: 5.0.3
   title: Chart.js chart treemap
   files:
   - source: dist/chartjs-chart-treemap.min.js
     target: assets/javascripts/vendor/chartjs-chart-treemap.min.js
-    sha256: 52644d2bf744b4f01bf95e3f9b0327341465988f6928e81d66076ff13e874632
+    sha256: 8af3786ae720062a254e37b075ec516cd208516d6fe9b90497794424e6bc08b5
   - source: dist/chartjs-chart-treemap.min.js.map
     target: assets/javascripts/vendor/chartjs-chart-treemap.min.js.map
-    sha256: 795c5123f8bc0aa8da8573ea6c9ab3f40e683bdd6d76445b5f29496b14eee662
+    sha256: 77abf53ba5091b93ba929263b631ab8e69f6e11b5ac8067941e1ecad868d310b
 mermaid:
   package: mermaid
   version: 12.4.1

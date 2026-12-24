@@ -19,7 +19,7 @@
 - Dashboards: the issues block of a project links the gantt chart of a plugin that replaces the one of Redmine, while that plugin is active
 - Key figures above charts break long words of their label inside the figure instead of running over its border
 - Security: dashboards of a type restricted to some users (e.g. administrators) can only be created by them
-- Chart.js 4.6.3, Chart.js sankey 0.25.0
+- Chart.js 4.6.4, Chart.js matrix 3.1.1, Chart.js sankey 0.25.2, Chart.js treemap 5.0.3
 - dhtmlxGantt is no longer included
 - Assignee selection of an issue offers only members who may see the issues of its tracker again, as Redmine does; workflows no longer decide who is offered
 - With Redmine 7.0, issues are scheduled around the holidays for everybody of a plugin that manages holidays, as with Redmine 7.1 around its non-working dates

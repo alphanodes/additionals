@@ -88,10 +88,10 @@ a.additionals-tile:focus-visible {
   stroke: var(--a-color-text-muted);
 }
 
-/* The form of a tile with sections of its own: their frames are enough,
-   without the box around all of them. With .box to outweigh a theme that
-   styles boxes with :root .box */
-.box.additionals-tile-fields:has(> fieldset) {
+/* The form of a tile with sections of its own, also within a layout element:
+   their frames are enough, without the box around all of them. With .box to
+   outweigh a theme that styles boxes with :root .box */
+.box.additionals-tile-fields:has(> fieldset, > div > fieldset) {
   padding: 0;
   border: 0;
   background-color: transparent;

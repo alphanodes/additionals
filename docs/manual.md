@@ -79,15 +79,14 @@ The help page `/help/macros` lists all macros of Redmine and of all installed pl
 
 ### Macro button for the wiki toolbar
 
-The macro button in the wiki toolbar lists the macros a user can use at that place and inserts the selected one at the cursor position. The list only contains macros
+The macro button in the wiki toolbar lists macros and inserts the selected one at the cursor position. The list only contains macros
 
-* that work in the current area (e.g. wiki-only macros are not offered in issues),
-* that the user may use with their roles in the project,
-* of modules enabled in the project.
+* that work in the current area (e.g. wiki-only macros are not offered in issues) and
+* whose permission, if they need one, the user has in at least one project.
 
 ![Macro button](../contrib/images/additionals-makro-button.png "Macro button")
 
-The tile _Macros_ (topic _Display and texts_) hides selected macros from the button. Hidden macros still work when typed. If all macros are hidden, the button disappears.
+The tile _Macros_ (topic _Display and texts_) hides selected macros from the button. Hidden macros still work when typed. If all macros are hidden, the button disappears. The macro button of Redmine 7.1 follows the same rules.
 
 ![Macro settings](../contrib/images/macro-settings.png "Macro settings")
 

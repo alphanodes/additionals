@@ -14,9 +14,7 @@ module Additionals
           super
           return if @additionals_macro_list
 
-          @additionals_macro_list = AdditionalsMacro.macros filtered: Additionals.setting(:hidden_macros_in_toolbar).to_a,
-                                                            only_names: true,
-                                                            controller_only: controller_name
+          @additionals_macro_list = AdditionalsMacro.toolbar_names controller_only: controller_name
 
           return if @additionals_macro_list.none?
 

@@ -22,6 +22,19 @@ class AdditionalsWikiToolbarHelperTest < Additionals::HelperTest
     assert_select_in redmine_view.content_for(:header_tags), 'script[src*=?]', 'tom-select'
   end
 
+  # A plugin may bring a text formatter with a helper of its own
+  # TODO(Redmine 7.0 EOL): drop the skip
+  def test_macros_are_limited_for_a_formatter_of_another_plugin
+    skip 'Redmine 7.0 has no macro button' unless defined?(Redmine::WikiToolbar) && Redmine::WikiToolbar.respond_to?(:macros)
+
+    @redmine_view.singleton_class.include(Module.new { include Redmine::WikiToolbar::Helper })
+    with_plugin_settings 'additionals', hidden_macros_in_toolbar: ['collapse'] do
+      @redmine_view.heads_for_wiki_formatter
+    end
+
+    assert_not_includes Redmine::WikiToolbar.macros.pluck(:name), 'collapse'
+  end
+
   def test_wiki_textarea_tag_renders_the_textarea_with_its_toolbar
     with_settings text_formatting: 'common_mark' do
       html = @redmine_view.wiki_textarea_tag 'notes', 'Some text', preview_url: '/preview/notes'

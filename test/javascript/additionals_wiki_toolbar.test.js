@@ -94,6 +94,17 @@ describe('AdditionalsWikiToolbar', () => {
     expect(document.querySelector(`.jstb_${name}`).closest('.jstBlock').dataset.wikiToolbarFieldIdValue).toBe('second');
   });
 
+  it('leaves out toolbars with a core button that does the same', () => {
+    document.body.innerHTML = serverToolbar('with_core') + serverToolbar('without_core');
+    document.querySelector('.jstElements').insertAdjacentHTML('afterbegin', '<button class="jstb_macro"></button>');
+
+    AdditionalsWikiToolbar.register(name, { title: 'Test', onClick: vi.fn(), coreButton: 'macro' });
+
+    expect(document.querySelectorAll(`.jstb_${name}`)).toHaveLength(1);
+    expect(document.querySelector(`.jstb_${name}`).closest('.jstBlock').dataset.wikiToolbarFieldIdValue).toBe('without_core');
+    expect(AdditionalsWikiToolbar.definitions().map(([key]) => key)).toContain(name);
+  });
+
   it('puts the button into toolbars added later, once', async () => {
     AdditionalsWikiToolbar.register(name, { title: 'Test', onClick: vi.fn() });
 

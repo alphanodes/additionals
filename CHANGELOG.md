@@ -13,6 +13,7 @@
 - Fix forms of a page restored with the back button of the browser, which could not be sent again
 - Fix select fields that showed other values than they sent after going back to a form or reloading it
 - With Redmine 7.1, notes and changes of plugin entries keep making their author and assignee watchers like issues
+- With Redmine 7.1, its own macro button takes the place of the one of additionals and lists the same macros, without the hidden ones
 - Texts with quotes or apostrophes, for example French translations, no longer show as `&#39;` or `&quot;` in Slim views that plugins insert into Redmine pages
 - Exporting an issue or a wiki page as PDF no longer logs an error for every Deface override of its page
 - Dashboards: names are unique per dashboard type and project, deleting a dashboard returns to its page

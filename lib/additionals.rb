@@ -283,7 +283,7 @@ module Additionals
                         { target: QueriesHelper, patch: 'QueriesHelper' },
                         { target: Redmine::FieldFormat::UserFormat, patch: 'UserFormat' },
                         { target: Redmine::Views::ApiTemplateHandler, patch: 'ApiTemplateHandler' },
-                        { target: Redmine::Plugin, patch: 'Plugin' }, *date_calculation_patches]
+                        { target: Redmine::Plugin, patch: 'Plugin' }, *date_calculation_patches, *wiki_toolbar_patches]
 
       # Filter search types based on disabled modules
       Redmine::Search.singleton_class.prepend Additionals::Patches::SearchPatch
@@ -330,15 +330,36 @@ module Additionals
       defined?(::NonWorkingDate) ? [] : [{ target: Redmine::Utils::DateCalculation, patch: 'DateCalculation' }]
     end
 
+    # Redmine 7.1 brings a macro button of its own and one helper for the
+    # toolbars of all text formatters, also of those from other plugins
+    # TODO(Redmine 7.0 EOL): always patch
+    def wiki_toolbar_patches
+      return [] unless core_macro_button?
+
+      [{ target: Redmine::WikiToolbar, patch: 'WikiToolbar' },
+       { target: Redmine::WikiToolbar::Helper, patch: 'FormattingHelper' }]
+    end
+
+    # TODO(Redmine 7.0 EOL): remove, it is always there
+    def core_macro_button?
+      defined?(Redmine::WikiToolbar) && Redmine::WikiToolbar.respond_to?(:macros)
+    end
+
+    # The helpers of Redmine 7.0 have nothing in common to patch
+    # TODO(Redmine 7.0 EOL): remove
+    def formatting_helper_patch(helper)
+      core_macro_button? ? [] : [{ target: helper, patch: 'FormattingHelper' }]
+    end
+
     def add_wiki_formatting_patches
       Redmine::WikiFormatting.format_names.each do |format|
         case format
         when 'common_mark'
-          loader.add_patch [{ target: Redmine::WikiFormatting::CommonMark::Formatter, patch: 'FormatterCommonMark' }]
-          loader.add_patch [{ target: Redmine::WikiFormatting::CommonMark::Helper, patch: 'FormattingHelper' }]
+          loader.add_patch [{ target: Redmine::WikiFormatting::CommonMark::Formatter, patch: 'FormatterCommonMark' },
+                            *formatting_helper_patch(Redmine::WikiFormatting::CommonMark::Helper)]
         when 'textile'
           loader.add_patch [{ target: textile_rules_class, patch: 'FormatterTextile' },
-                            { target: Redmine::WikiFormatting::Textile::Helper, patch: 'FormattingHelper' }]
+                            *formatting_helper_patch(Redmine::WikiFormatting::Textile::Helper)]
         end
       end
 

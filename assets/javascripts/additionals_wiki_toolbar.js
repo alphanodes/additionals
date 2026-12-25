@@ -12,6 +12,7 @@
      title,                 // tooltip and text of the button
      onClick(context),      // context: textarea, button, wrapSelection(prefix, suffix), replaceSelection(text)
      available(textarea),   // optional: false leaves the toolbar of this textarea without the button
+     coreButton,            // optional: name of a core button that does the same, a toolbar with it goes without this one
    })
 
    An editor of its own (the visual editor) offers the same buttons by
@@ -78,6 +79,7 @@ window.AdditionalsWikiToolbar = (() => {
 
   function addButton(toolbar, name, definition) {
     if (toolbar.querySelector(`.jstb_${name}`)) { return; }
+    if (definition.coreButton && toolbar.querySelector(`.jstb_${definition.coreButton}`)) { return; }
 
     const textarea = textareaOf(toolbar);
     if (!textarea || (definition.available && !definition.available(textarea))) { return; }

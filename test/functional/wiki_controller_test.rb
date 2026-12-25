@@ -69,6 +69,38 @@ class WikiControllerTest < Additionals::ControllerTest
     assert_select 'head script', text: /additionalsMacroButton\(\[.*"child_pages".*\]\)/
   end
 
+  # The macro button of Redmine 7.1 offers the same macros (https://www.redmine.org/issues/30986)
+  # TODO(Redmine 7.0 EOL): drop the skip
+  def test_edit_limits_the_core_macro_button_to_the_offered_macros
+    skip 'Redmine 7.0 has no macro button' unless core_macro_button?
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+
+    with_plugin_settings 'additionals', hidden_macros_in_toolbar: ['collapse'] do
+      get :edit,
+          params: { project_id: 1, id: WikiPage.generate!(title: __method__.to_s).title }
+    end
+
+    assert_response :success
+    assert_select 'button.jstb_macro'
+    assert_select 'button[data-wiki-toolbar-name-param=child_pages]'
+    assert_select 'button[data-wiki-toolbar-name-param=collapse]', 0
+  end
+
+  # TODO(Redmine 7.0 EOL): drop the skip
+  def test_edit_without_offered_macros_has_no_core_macro_button
+    skip 'Redmine 7.0 has no macro button' unless core_macro_button?
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+
+    with_plugin_settings 'additionals', hidden_macros_in_toolbar: Redmine::WikiFormatting::Macros.available_macros.keys.map(&:to_s) do
+      get :edit,
+          params: { project_id: 1, id: WikiPage.generate!(title: __method__.to_s).title }
+    end
+
+    assert_response :success
+    assert_select 'button.jstb_link'
+    assert_select 'button.jstb_macro', 0
+  end
+
   def test_edit_with_hook_view_wiki_form_bottom
     Redmine::Hook.add_listener ViewWikiFormBottomRenderOn
     @request.session[:user_id] = WIKI_MACRO_USER_ID
@@ -1288,5 +1320,11 @@ class WikiControllerTest < Additionals::ControllerTest
 
     assert_response :success
     assert_select '#content div.flash.error', text: /The correct usage is \{\{gps\(/
+  end
+
+  private
+
+  def core_macro_button?
+    defined?(Redmine::WikiToolbar) && Redmine::WikiToolbar.respond_to?(:macros)
   end
 end

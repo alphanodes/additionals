@@ -1,7 +1,19 @@
 # frozen_string_literal: true
 
 class AdditionalsMacro
+  # The macros the toolbar offers on the page being rendered
+  class Current < ActiveSupport::CurrentAttributes
+    attribute :toolbar_names
+  end
+
   class << self
+    # Names for the macro button of the wiki toolbar, without those hidden in the settings
+    def toolbar_names(controller_only:)
+      Current.toolbar_names = macros(filtered: Additionals.setting(:hidden_macros_in_toolbar).to_a,
+                                     only_names: true,
+                                     controller_only:)
+    end
+
     def macros(only_names: false, filtered: [], controller_only: nil)
       all = Redmine::WikiFormatting::Macros.available_macros
       macros = {}

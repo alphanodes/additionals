@@ -136,11 +136,11 @@ module Additionals
 
       # Mirrors Issue#auto_watch of Redmine core (https://www.redmine.org/issues/44681): from
       # Redmine 7.1 on Journal#add_watcher calls it for every journalized entity, to make the
-      # author of a journal or the assignee a watcher if their preferences ask for it.
+      # author of a journal or the assignee a watcher if their preferences ask for it. Like core it
+      # needs no permission to add watchers (https://www.redmine.org/issues/44837).
       # Needs acts_as_watchable, which every journalized entity has.
       def auto_watch(user, option)
         return unless user.is_a?(User) && user.active? && user.pref.auto_watch_on?(option)
-        return unless user.allowed_to? :add_issue_watchers, project
         return if !valid_watcher?(user) || watched_by?(user)
 
         add_watcher user

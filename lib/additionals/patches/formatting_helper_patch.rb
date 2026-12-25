@@ -10,6 +10,10 @@ module Additionals
       end
 
       module InstanceOverwriteMethods
+        # Every view has it as a global helper, but core also extends other objects with
+        # the helper of the text formatter, e.g. its helper tests
+        include AdditionalsAssetLoaderHelper
+
         def heads_for_wiki_formatter
           super
           return if @additionals_macro_list

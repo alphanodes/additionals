@@ -112,3 +112,17 @@ class AdditionalsWikiToolbarHelperTest < Additionals::HelperTest
     end
   end
 end
+
+# Core calls the helpers of the text formatter on its test classes, which have
+# ApplicationHelper but not the global helpers every view has
+class AdditionalsWikiToolbarWithoutGlobalHelpersTest < Redmine::HelperTest
+  include ApplicationHelper
+
+  def test_heads_for_wiki_formatter_loads_the_macro_button
+    with_settings text_formatting: 'common_mark' do
+      heads_for_wiki_formatter
+    end
+
+    assert_select_in content_for(:header_tags), 'script[src*=?]', 'additionals_macro_button'
+  end
+end

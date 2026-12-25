@@ -88,6 +88,16 @@ a.additionals-tile:focus-visible {
   stroke: var(--a-color-text-muted);
 }
 
+/* The form of a tile with sections of its own: their frames are enough,
+   without the box around all of them. With .box to outweigh a theme that
+   styles boxes with :root .box */
+.box.additionals-tile-fields:has(> fieldset) {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
 /* The plugin of a tile on its page: secondary, a link only on hover */
 a.additionals-tile-plugin-link:not(:hover, :active) {
   color: var(--a-color-text-muted);

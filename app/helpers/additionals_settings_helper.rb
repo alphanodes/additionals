@@ -50,7 +50,7 @@ module AdditionalsSettingsHelper
 
       marks << hidden_field_tag("settings[#{key}][#{Additionals::SettingsSchema::FORM_HASH_MARK}]", '', id: nil)
     end
-    safe_join [*marks, tag.div(fields, class: 'box tabular settings')]
+    safe_join [*marks, tag.div(fields, class: 'box tabular settings additionals-tile-fields')]
   end
 
   # The plugins with tiles by name for the filter, all of them first

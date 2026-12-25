@@ -151,6 +151,47 @@ describe('AdditionalsTilesSearchController', () => {
     expect(tile('groups').querySelector('mark').textContent).toBe('tip');
   });
 
+  describe('terms of a tile', () => {
+    beforeEach(() => {
+      tile('info').dataset.additionalsTilesSearchTerms = JSON.stringify(['Roadmap', 'Kanban']);
+    });
+
+    it('keeps a tile found by a term without showing the term', () => {
+      filter('KANB');
+
+      expect([tile('info').hidden, tile('users').hidden, group('core').hidden]).toEqual([false, true, true]);
+      expect([tile('info').textContent, tile('info').getAttribute('href'), controller.hitNameTarget.textContent])
+        .toEqual(['Information', '/admin/info#plugins', 'Information']);
+    });
+
+    it('matches terms from two characters on', () => {
+      filter('k');
+
+      expect(tile('info').hidden).toBe(true);
+    });
+
+    it('matches up to three characters at the start of a word only, more anywhere', () => {
+      tile('info').dataset.additionalsTilesSearchTerms = JSON.stringify(['Wiki', 'Auslastung', 'Gesamtkapazität', 'Azure AI', '自动化规则']);
+      const kept = ['ki', 'sla', 'ai', '规则', 'kapaz'].map((term) => {
+        filter(term);
+        return !tile('info').hidden;
+      });
+
+      expect(kept).toEqual([false, false, true, true, true]);
+    });
+  });
+
+  it('shows a tile for the search only while a term of two characters finds it', () => {
+    tile('info').dataset.additionalsTilesSearchOnly = 'true';
+    const hidden = ['i', 'in', 'user', ''].map((term) => {
+      filter(term);
+      return tile('info').hidden;
+    });
+
+    expect(hidden).toEqual([true, false, true, true]);
+    expect(tile('users').hidden).toBe(false);
+  });
+
   describe('settings of a tile', () => {
     const settings = [
       { key: 'company_name', label: 'Company name' },

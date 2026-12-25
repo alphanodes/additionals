@@ -49,6 +49,7 @@ module SettingsTiles
   OtherPluginTile = Data.define :plugin, :label_text do
     def key = :settings
     def label = label_text
+    def plugin_name = label_text
     def topic = :other_plugins
     def icon = 'plugins'
     def icon_plugin = nil
@@ -56,6 +57,7 @@ module SettingsTiles
     def url = { controller: '/settings', action: 'plugin', id: plugin }
     def settings = {}
     def search_entries = []
+    def search_terms = []
     def redmine_settings = nil
     def form? = false
     def available? = true
@@ -68,6 +70,7 @@ module SettingsTiles
   RedmineTabTile = Data.define :tab, :tab_label, :tab_partial do
     def key = :"redmine_#{tab}"
     def plugin = nil
+    def plugin_name = nil
     def label_text = ::I18n.t(:label_settings_tile_redmine, tab: ::I18n.t(tab_label))
     def label = label_text
     def topic = REDMINE_TAB_TOPICS.fetch tab
@@ -77,6 +80,7 @@ module SettingsTiles
     def url = { controller: '/settings', action: 'index', tab: }
     def settings = {}
     def search_entries = Additionals::RedmineSettingNames.search_entries(tab_partial)
+    def search_terms = []
     def redmine_settings = tab
     def form? = false
     def available? = true
@@ -97,7 +101,7 @@ module SettingsTiles
     # label: [:locale_key] gets the name of the plugin; if, after_save and
     # in_use are lambdas for the class methods of a tile
     def register(plugin, key, label:, topic:, topic_label: nil, partial: nil, url: nil, icon: nil, icon_plugin: nil,
-                 settings: {}, redmine_settings: nil, if: nil, after_save: nil, in_use: nil)
+                 settings: {}, redmine_settings: nil, search_terms: [], if: nil, after_save: nil, in_use: nil)
       raise ArgumentError, "label of tile #{key} names the plugin with one locale key" if label.is_a?(Array) && label.size != 1
 
       tile = Class.new Base
@@ -109,6 +113,7 @@ module SettingsTiles
       tile.partial partial if partial
       tile.url url if url
       tile.redmine_settings redmine_settings if redmine_settings
+      tile.search_terms(*search_terms)
       settings.each { |name, definition| tile.setting name, **definition }
       define_test_methods(tile, condition: binding.local_variable_get(:if), after_save:, in_use:)
       test_tiles[[plugin.to_s, key.to_sym]] = tile
@@ -176,6 +181,15 @@ module SettingsTiles
 
     def label(tile)
       tile.label_text
+    end
+
+    # The texts the search finds a tile by without showing them: the name of
+    # its plugin, its topic and the terms it declares
+    def search_terms(tile)
+      terms = tile.search_terms.map { |term| term.is_a?(Symbol) ? ::I18n.t(term) : term }
+      terms.unshift topic_label(tile.topic)
+      terms.unshift tile.plugin_name if tile.plugin_name
+      terms.uniq
     end
 
     # All topics with the locale key of their label, those of plugins included

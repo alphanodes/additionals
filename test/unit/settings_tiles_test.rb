@@ -73,6 +73,29 @@ class SettingsTilesTest < Additionals::TestCase
     assert_equal :label_new_ticket_message, tile.labeled_settings.dig(:new_ticket_message, :label)
   end
 
+  # Found without being shown: the plugin, the topic and the declared terms,
+  # translated; a tab of Redmine has no plugin
+  def test_search_terms
+    TILES.register 'additionals', :wiki_terms, label: :label_wiki, topic: :issues, url: '/admin/info',
+                                               search_terms: [:label_roadmap, 'Kanban', :label_issue_plural]
+    tile = TILES.find 'additionals', :wiki_terms
+    redmine_tab = TILES.all.detect { |candidate| candidate.key == :redmine_projects }
+
+    I18n.with_locale :de do
+      assert_equal %w[Additionals Tickets Roadmap Kanban], TILES.search_terms(tile)
+      assert_equal %w[Projekte], TILES.search_terms(redmine_tab)
+    end
+  ensure
+    TILES.unregister 'additionals', :wiki_terms
+  end
+
+  def test_search_terms_are_added_to_those_of_the_superclass
+    base = Class.new(SettingsTiles::Base) { search_terms 'CRM' }
+    tile = Class.new(base) { search_terms :label_roadmap }
+
+    assert_equal [['CRM', :label_roadmap], ['CRM'], []], [tile.search_terms, base.search_terms, SettingsTiles::Base.search_terms]
+  end
+
   def test_list_defaults_with_the_names_of_their_partial
     tile = Class.new SettingsTiles::Base do
       plugin 'test_plugin'

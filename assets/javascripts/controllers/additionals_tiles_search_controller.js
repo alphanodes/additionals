@@ -7,15 +7,22 @@ import { Controller } from '@hotwired/stimulus';
 //
 // A tile can name its settings (data-additionals-tiles-search-settings, JSON
 // of { key, label }): from two characters on a matching setting keeps its
-// tile, lists the setting on it and lets the tile lead to the field.
+// tile, lists the setting on it and lets the tile lead to the field. Terms it
+// does not show (data-additionals-tiles-search-terms, JSON of texts, e.g.
+// synonyms) keep it as well, also from two characters on. A tile rendered
+// hidden with data-additionals-tiles-search-only shows only while a term of two
+// characters or more finds it.
 class AdditionalsTilesSearchController extends Controller {
   static targets = ['input', 'tile', 'label', 'group', 'empty', 'hint', 'hitName', 'none'];
 
   // Matching settings listed on a tile, more are noted with an ellipsis
   static MAX_SETTINGS = 3;
 
-  // A single character matches settings of nearly every tile
-  static MIN_SETTINGS_TERM = 2;
+  // A single character matches settings and terms of nearly every tile
+  static MIN_TEXTS_TERM = 2;
+
+  // Shorter ones match terms at the start of a word only
+  static MIN_INFIX_TERM = 4;
 
   filter() {
     const term = AdditionalsTilesSearchController.lower(this.inputTarget.value.trim());
@@ -23,7 +30,9 @@ class AdditionalsTilesSearchController extends Controller {
       const label = AdditionalsTilesSearchController.label(tile);
       const at = term === '' ? -1 : AdditionalsTilesSearchController.lower(label.textContent).indexOf(term);
       const settings = at === -1 ? AdditionalsTilesSearchController.matchingSettings(tile, term) : [];
-      tile.hidden = term !== '' && at === -1 && settings.length === 0;
+      const found = at !== -1 || settings.length > 0 || AdditionalsTilesSearchController.matchesTerms(tile, term);
+      const searchOnly = 'additionalsTilesSearchOnly' in tile.dataset;
+      tile.hidden = searchOnly && term.length < AdditionalsTilesSearchController.MIN_TEXTS_TERM ? true : term !== '' && !found;
       AdditionalsTilesSearchController.mark(label, at, term.length);
       AdditionalsTilesSearchController.showSettings(tile, settings, term);
     });
@@ -92,13 +101,35 @@ class AdditionalsTilesSearchController extends Controller {
 
   // The settings of a tile whose name contains the term, with its position
   static matchingSettings(tile, term) {
-    if (term.length < AdditionalsTilesSearchController.MIN_SETTINGS_TERM) {
+    if (term.length < AdditionalsTilesSearchController.MIN_TEXTS_TERM) {
       return [];
     }
 
     return AdditionalsTilesSearchController.settings(tile)
       .map((setting) => ({ ...setting, at: AdditionalsTilesSearchController.lower(setting.label).indexOf(term) }))
       .filter((setting) => setting.at !== -1);
+  }
+
+  // A tile does not show its terms: a few characters within a word ("ki" in
+  // "wiki") would keep it for no visible reason, so they count from the start
+  // of a word only. Scripts without spaces between words have no such start.
+  static matchesTerms(tile, term) {
+    const json = tile.dataset.additionalsTilesSearchTerms;
+    return Boolean(json) && term.length >= AdditionalsTilesSearchController.MIN_TEXTS_TERM &&
+      JSON.parse(json).some((text) => AdditionalsTilesSearchController.matchesText(AdditionalsTilesSearchController.lower(text), term));
+  }
+
+  static matchesText(text, term) {
+    if (term.length >= AdditionalsTilesSearchController.MIN_INFIX_TERM) {
+      return text.includes(term);
+    }
+
+    for (let at = text.indexOf(term); at !== -1; at = text.indexOf(term, at + 1)) {
+      if (!/[\p{Script=Latin}\p{Script=Cyrillic}\d]$/u.test(text.slice(0, at))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static settings(tile) {

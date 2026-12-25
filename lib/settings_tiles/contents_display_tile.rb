@@ -6,6 +6,7 @@ module SettingsTiles
     label :label_settings_tile_contents_display
     topic :display
     redmine_settings :display
+    search_terms :label_login, 'Login', 'Sidebar'
 
     setting :account_login_bottom, type: :text
     setting :global_sidebar, type: :text

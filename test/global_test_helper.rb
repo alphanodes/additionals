@@ -579,6 +579,9 @@ module Additionals
       SettingsTiles.of_plugin(plugin).select(&:partial).each do |tile|
         assert @controller.lookup_context.exists?(tile.partial, [], true), "partial #{tile.partial} of tile #{tile.key} is missing"
       end
+      unknown_terms = SettingsTiles.of_plugin(plugin).flat_map(&:search_terms).grep(Symbol).reject { |term| I18n.exists? term, :en }
+
+      assert_empty unknown_terms, "search terms of #{plugin} without a locale key"
       tabs = SettingsController.helpers.administration_settings_tabs.map { |tab| tab[:name].to_sym }
 
       SettingsTiles.of_plugin(plugin).select(&:redmine_settings).each do |tile|

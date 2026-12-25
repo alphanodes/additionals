@@ -6,6 +6,7 @@ module SettingsTiles
     label :label_settings_tile_issue_rules
     topic :issues
     redmine_settings :issues
+    search_terms :label_workflow
 
     setting :new_ticket_message, type: :text, default: "Don't forget to define acceptance criteria!"
     setting :issue_hide_max_attachments, type: :integer, min: 0, max: 1000

@@ -530,6 +530,17 @@ module Additionals
                                         plugin: 'additionals', type: 'module')]
     end
 
+    # The data of a tile of the extended settings for the search: the target,
+    # the names of its settings and the terms it does not show. search_only: for
+    # a page with other tiles, on which it shows (rendered hidden) only while the
+    # search finds it.
+    def additionals_settings_tile_search_data(tile, search_only: false)
+      { additionals_tiles_search_target: 'tile',
+        additionals_tiles_search_settings: tile.search_entries.presence&.to_json,
+        additionals_tiles_search_terms: SettingsTiles.search_terms(tile).to_json,
+        additionals_tiles_search_only: (true if search_only) }
+    end
+
     private
 
     # The template pages of the lists being rendered, outermost first; nil

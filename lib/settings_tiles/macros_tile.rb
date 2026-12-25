@@ -5,6 +5,7 @@ module SettingsTiles
     key :macros
     label :label_macro_plural
     topic :display
+    search_terms :label_wiki
 
     setting :hidden_macros_in_toolbar, type: :list
   end

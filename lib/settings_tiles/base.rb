@@ -30,6 +30,7 @@ module SettingsTiles
     class_attribute :key_value, :label_value, :label_with_plugin_name, :topic_value, :topic_label_value,
                     :icon_value, :icon_plugin_value, :partial_value, :url_value, :plugin_value,
                     :redmine_settings_value, instance_writer: false
+    class_attribute :search_terms_value, instance_writer: false, default: [].freeze
     class_attribute :settings_definitions, instance_writer: false, default: {}.freeze
 
     class << self
@@ -97,6 +98,14 @@ module SettingsTiles
         value.empty? ? redmine_settings_value : self.redmine_settings_value = value.first.to_sym
       end
 
+      # What the search finds the tile by besides its label, its settings, its
+      # topic and the name of its plugin: locale keys, or names that need no
+      # translation, e.g. search_terms :label_roadmap, 'Kanban'. Added to those
+      # of the superclass.
+      def search_terms(*terms)
+        terms.empty? ? search_terms_value : self.search_terms_value = (search_terms_value + terms).freeze
+      end
+
       def setting(name, **definition)
         self.settings_definitions = settings_definitions.merge(name.to_sym => definition).freeze
       end
@@ -149,6 +158,13 @@ module SettingsTiles
         plugin_value || (@plugin_of_source ||= plugin_of_source)
       end
 
+      # The name the plugin is registered with, e.g. "Passwords"
+      def plugin_name
+        Redmine::Plugin.find(plugin).name.to_s
+      rescue Redmine::PluginNotFound
+        plugin
+      end
+
       # Unique over all plugins: a subclass with the same one takes the place
       # of its superclass, see RedminePluginKit::Extensions.classes
       def tile_id
@@ -199,13 +215,6 @@ module SettingsTiles
 
       def keys_of_type(type)
         settings.select { |_key, definition| definition[:type] == type }.keys
-      end
-
-      # The name the plugin is registered with, e.g. "Passwords"
-      def plugin_name
-        Redmine::Plugin.find(plugin).name.to_s
-      rescue Redmine::PluginNotFound
-        plugin
       end
 
       def plugin_of_source

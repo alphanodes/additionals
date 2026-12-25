@@ -237,11 +237,20 @@ class AdditionalsSetting < ApplicationRecord
     end
 
     # A secret that cannot be decrypted (e.g. after a change of the cipher key)
-    # counts as reset, the other settings stay readable
+    # counts as reset, the other settings stay readable. A wrong key does not
+    # always raise: now and then the padding fits by chance and random bytes
+    # come out, which are no valid text. Redmine returns the text as binary.
     def decrypt(plugin, name, value)
-      Redmine::Ciphering.decrypt_text value
+      text = Redmine::Ciphering.decrypt_text(value).dup
+      return text if text.nil? || text.force_encoding(Encoding::UTF_8).valid_encoding?
+
+      undecryptable plugin, name, 'no valid text'
     rescue OpenSSL::Cipher::CipherError => e
-      Rails.logger.error "Setting #{name} of #{plugin} cannot be decrypted: #{e.message}"
+      undecryptable plugin, name, e.message
+    end
+
+    def undecryptable(plugin, name, reason)
+      Rails.logger.error "Setting #{name} of #{plugin} cannot be decrypted: #{reason}"
       nil
     end
 

@@ -217,6 +217,24 @@ class AdditionalsSettingTest < Additionals::TestCase
     end
   end
 
+  # Another cipher key does not always raise: about one time in 300 the padding
+  # fits by chance and random bytes come out, stored here on purpose
+  def test_secret_decrypted_to_random_bytes_counts_as_reset
+    Redmine::Configuration.with 'database_cipher_key' => 'secret' do
+      AdditionalsSetting.write 'additionals', { token: "\xB3I\a\x1D!\xD0\xD7N".b, on: true }
+
+      assert_equal({ token: nil, on: true }, AdditionalsSetting.values('additionals'))
+    end
+  end
+
+  def test_secret_with_umlauts_is_read_as_written
+    Redmine::Configuration.with 'database_cipher_key' => 'secret' do
+      AdditionalsSetting.write 'additionals', { token: 'Schlüssel' }
+
+      assert_equal 'Schlüssel', AdditionalsSetting.values('additionals')[:token]
+    end
+  end
+
   def test_values_are_read_once
     AdditionalsSetting.write 'additionals', { on: true }
     AdditionalsSetting.values 'additionals'

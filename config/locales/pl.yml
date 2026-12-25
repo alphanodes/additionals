@@ -302,6 +302,7 @@ pl:
   label_settings_topic_automation: "Automatyzacja"
   label_settings_topic_display_texts: "Wygląd i teksty"
   label_settings_topic_other_plugins: "Inne wtyczki"
+  label_settings_topic_plural: "Tematy"
   label_settings_topic_privacy: "Prywatność"
   label_settings_topic_tags: "Etykiety"
   label_shared_dashboard_plural: "Udostępnione dashboardy"

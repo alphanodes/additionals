@@ -12,8 +12,13 @@ import { Controller } from '@hotwired/stimulus';
 // synonyms) keep it as well, also from two characters on. A tile rendered
 // hidden with data-additionals-tiles-search-only shows only while a term of two
 // characters or more finds it.
+//
+// A page can filter its tiles by selects (targets filter): the tiles left out
+// are such search-only tiles. While the search covers them, the selects show
+// their empty option and the title without filter (target unfiltered) takes the
+// place of the one with it (filtered); without a term the filter is back.
 class AdditionalsTilesSearchController extends Controller {
-  static targets = ['input', 'tile', 'label', 'group', 'empty', 'hint', 'hitName', 'none'];
+  static targets = ['input', 'tile', 'label', 'group', 'empty', 'hint', 'hitName', 'none', 'filter', 'filtered', 'unfiltered'];
 
   // Matching settings listed on a tile, more are noted with an ellipsis
   static MAX_SETTINGS = 3;
@@ -43,7 +48,21 @@ class AdditionalsTilesSearchController extends Controller {
     if (this.hasNoneTarget) {
       this.noneTarget.hidden = this.emptyTarget.hidden;
     }
+    this.showFilter(term.length < AdditionalsTilesSearchController.MIN_TEXTS_TERM);
     this.showHit();
+  }
+
+  // The filter as rendered while it applies, none while the search covers all
+  showFilter(applies) {
+    this.filterTargets.forEach((select) => {
+      select.value = applies ? select.querySelector('option[selected]')?.value ?? '' : '';
+    });
+    this.filteredTargets.forEach((title) => {
+      title.hidden = !applies;
+    });
+    this.unfilteredTargets.forEach((title) => {
+      title.hidden = applies;
+    });
   }
 
   open(event) {

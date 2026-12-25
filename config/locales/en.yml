@@ -298,6 +298,7 @@ en:
   label_settings_topic_automation: "Automation"
   label_settings_topic_display_texts: "Display and texts"
   label_settings_topic_other_plugins: "Other plugins"
+  label_settings_topic_plural: "Topics"
   label_settings_topic_privacy: "Privacy"
   label_settings_topic_tags: "Tags"
   label_shared_dashboard_plural: "Shared dashboards"

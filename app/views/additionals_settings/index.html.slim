@@ -1,38 +1,40 @@
 - extended_settings_assets
 
-- if @plugins.many?
+.additionals-tiles-page data-controller='additionals-tiles-search'
   .contextual
-    = form_tag extended_settings_path, method: :get do
-      - if @topic
-        = hidden_field_tag 'topic', @topic
-      => label_tag 'plugin', "#{l :label_plugins}:"
-      = select_tag 'plugin', extended_settings_plugin_options(@plugins, @plugin), onchange: 'this.form.submit();'
+    = form_tag extended_settings_path, method: :get, autocomplete: 'off',
+                                       onchange: 'this.changed.value = event.target.name; this.submit();' do
+      = hidden_field_tag 'changed', nil, id: nil
+      span.additionals-tiles-filter
+        => label_tag 'topic', "#{l :label_settings_topic_plural}:"
+        = select_tag 'topic', extended_settings_topic_options(@topics, @topic), data: { additionals_tiles_search_target: 'filter' }
+      '
+      span.additionals-tiles-filter
+        => label_tag 'plugin', "#{l :label_plugins}:"
+        = select_tag 'plugin', extended_settings_plugin_options(@plugins, @plugin), data: { additionals_tiles_search_target: 'filter' }
 
-/ Filtered, the breadcrumb leads back to all tiles
-- filter_title = extended_settings_filter_title
-- if filter_title
-  = extended_settings_title nil, nil, filter_title
-  - html_title l(:label_extended_settings), filter_title
-- else
-  = extended_settings_title
-  - html_title l(:label_extended_settings)
+  / Filtered, the breadcrumb leads back to all tiles. The search covers all
+  / tiles: while it does, the title is the one without filter
+  - filter_title = extended_settings_filter_title
+  - if filter_title
+    div data-additionals-tiles-search-target='filtered' = extended_settings_title nil, nil, filter_title
+    div hidden=true data-additionals-tiles-search-target='unfiltered' = extended_settings_title
+    - html_title l(:label_extended_settings), filter_title
+  - else
+    = extended_settings_title
+    - html_title l(:label_extended_settings)
 
-- if @tiles.empty?
-  p.nodata = l :label_no_data
-- else
-  div data-controller='additionals-tiles-search'
-    = additionals_tiles_search placeholder: l(:label_extended_settings_search_placeholder,
-                                              example: l(:label_macro_plural)),
-                               autofocus: true
-    - @tiles.each do |topic, tiles|
-      section.additionals-tiles-group data-additionals-tiles-search-target='group'
-        h3 = SettingsTiles.topic_label topic
-        .additionals-tiles
-          - tiles.each do |tile|
-            = extended_settings_tile tile
-    p.nodata hidden=true data-additionals-tiles-search-target='empty' = l :label_no_data
+  = additionals_tiles_search placeholder: l(:label_extended_settings_search_placeholder,
+                                            example: l(:label_macro_plural)),
+                             autofocus: true
+  - @tiles.each do |topic, tiles|
+    section.additionals-tiles-group hidden=(tiles - @filtered_out).empty? data-additionals-tiles-search-target='group'
+      h3 = SettingsTiles.topic_label topic
+      .additionals-tiles
+        - tiles.each do |tile|
+          = extended_settings_tile tile, search_only: @filtered_out.include?(tile)
+  p.nodata hidden=true data-additionals-tiles-search-target='empty' = l :label_no_data
 
-- if @tiles.values.flatten.any?(&:on_defaults?)
   p.additionals-tiles-legend
     span.additionals-tiles-legend-sample
     = l :label_settings_tiles_defaults_legend

@@ -40,6 +40,9 @@ describe('AdditionalsTilesSearchController', () => {
     controller.hitNameTarget = document.querySelector('.hint strong');
     controller.noneTarget = document.querySelector('.none');
     controller.hasNoneTarget = true;
+    controller.filterTargets = [];
+    controller.filteredTargets = [];
+    controller.unfilteredTargets = [];
   });
 
   it('keeps the tiles matching the term, case insensitive', () => {
@@ -190,6 +193,40 @@ describe('AdditionalsTilesSearchController', () => {
 
     expect(hidden).toEqual([true, false, true, true]);
     expect(tile('users').hidden).toBe(false);
+  });
+
+  describe('filter of the page', () => {
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('beforeend', `
+        <select id="topic"><option value="">all</option><option value="wiki" selected>Wiki</option></select>
+        <select id="plugin"><option value="">all</option><option value="reporting">Reporting</option></select>
+        <h2 class="filtered">Wiki</h2><h2 class="unfiltered" hidden>Extended settings</h2>`);
+      controller.filterTargets = Array.from(document.querySelectorAll('select'));
+      controller.filteredTargets = [document.querySelector('.filtered')];
+      controller.unfilteredTargets = [document.querySelector('.unfiltered')];
+      // left out by the filter
+      tile('groups').dataset.additionalsTilesSearchOnly = 'true';
+      tile('groups').hidden = true;
+    });
+
+    const state = () => [
+      ...controller.filterTargets.map((select) => select.value),
+      controller.filteredTargets[0].hidden,
+      controller.unfilteredTargets[0].hidden,
+      tile('groups').hidden,
+    ];
+
+    it('gives way to a search of two characters and is back without it', () => {
+      filter('gr');
+      expect(state()).toEqual(['', '', true, false, false]);
+
+      filter('g');
+      expect(state()).toEqual(['wiki', '', false, true, true]);
+
+      filter('gro');
+      filter('');
+      expect(state()).toEqual(['wiki', '', false, true, true]);
+    });
   });
 
   describe('settings of a tile', () => {

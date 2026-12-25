@@ -300,6 +300,7 @@ cs:
   label_settings_topic_automation: "Automatizace"
   label_settings_topic_display_texts: "Zobrazení a texty"
   label_settings_topic_other_plugins: "Další doplňky"
+  label_settings_topic_plural: "Témata"
   label_settings_topic_privacy: "Ochrana osobních údajů"
   label_settings_topic_tags: "Štítky"
   label_shared_dashboard_plural: "Sdílené dashboardy"

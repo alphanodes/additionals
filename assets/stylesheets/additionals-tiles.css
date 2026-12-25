@@ -36,6 +36,21 @@ a.additionals-tile.additionals-tile-default {
   background-color: var(--a-color-bg-subtle);
 }
 
+/* As #content > .contextual of Redmine, which the element of the search is around */
+@media screen and (width <= 899px) {
+  .additionals-tiles-page > .contextual {
+    inline-size: 100%;
+    margin-block-end: 0.5em;
+    padding-inline-start: 0;
+    white-space: normal;
+  }
+}
+
+/* A filter wraps with its label */
+.additionals-tiles-filter {
+  white-space: nowrap;
+}
+
 /* Explains the grey tiles, below all tiles */
 .additionals-tiles-legend {
   display: flex;
@@ -44,6 +59,11 @@ a.additionals-tile.additionals-tile-default {
   margin-top: 16px;
   color: var(--a-color-text-muted);
   font-size: var(--a-font-size-sm);
+}
+
+/* No grey tile shows, by filter or search: nothing to explain */
+.additionals-tiles-page:not(:has(a.additionals-tile-default:not([hidden]))) > .additionals-tiles-legend {
+  display: none;
 }
 
 .additionals-tiles-legend-sample {

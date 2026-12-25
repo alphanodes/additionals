@@ -18,15 +18,21 @@ class AdditionalsSettingsController < ApplicationController
   helper SettingsController._helpers
 
   # Only the tiles of one topic (param topic) and of one plugin (param
-  # plugin), an unknown one filters nothing
+  # plugin), an unknown one filters nothing. Both filters always offer all
+  # their entries. Without a tile for both, the one chosen last (param
+  # changed) counts and the other is dropped: no choice leads to an empty page.
+  # The tiles left out are on the page as well, hidden, for the search.
   def index
     tiles = SettingsTiles.all
-    @topic = tiles.map(&:topic).find { |topic| topic.to_s == params[:topic] }
-    tiles = tiles.select { |tile| tile.topic == @topic } if @topic
+    @topics = tiles.to_set(&:topic)
     @plugins = tiles.filter_map(&:plugin).to_set
+    @topic = @topics.find { |topic| topic.to_s == params[:topic] }
     @plugin = params[:plugin] if @plugins.include? params[:plugin]
-    tiles = tiles.select { |tile| tile.plugin == @plugin } if @plugin
+    if filter_tiles(tiles).empty?
+      params[:changed] == 'plugin' ? @topic = nil : @plugin = nil
+    end
     @tiles = tiles.group_by(&:topic)
+    @filtered_out = tiles - filter_tiles(tiles)
   end
 
   def show
@@ -51,6 +57,10 @@ class AdditionalsSettingsController < ApplicationController
   end
 
   private
+
+  def filter_tiles(tiles)
+    tiles.select { |tile| (!@topic || tile.topic == @topic) && (!@plugin || tile.plugin == @plugin) }
+  end
 
   def find_tile
     @tile = SettingsTiles.find params[:plugin_id], params[:id]

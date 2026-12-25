@@ -298,6 +298,7 @@ ko:
   label_settings_topic_automation: "자동화"
   label_settings_topic_display_texts: "표시 및 텍스트"
   label_settings_topic_other_plugins: "기타 플러그인"
+  label_settings_topic_plural: "주제"
   label_settings_topic_privacy: "개인정보 보호"
   label_settings_topic_tags: "태그"
   label_shared_dashboard_plural: "공유 대시보드"

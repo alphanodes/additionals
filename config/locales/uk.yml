@@ -302,6 +302,7 @@ uk:
   label_settings_topic_automation: "Автоматизація"
   label_settings_topic_display_texts: "Відображення та тексти"
   label_settings_topic_other_plugins: "Інші модулі"
+  label_settings_topic_plural: "Теми"
   label_settings_topic_privacy: "Конфіденційність"
   label_settings_topic_tags: "Мітки"
   label_shared_dashboard_plural: "Спільні дашборди"

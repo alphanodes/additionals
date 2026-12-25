@@ -12,8 +12,9 @@ module AdditionalsSettingsHelper
   # A tile of the page of extended settings: its icon and label, and a small
   # icon with the name of the plugin that provides it as tooltip (none for a
   # tab of Redmine). related: smaller, below a page of settings, without the
-  # grey of a tile on its defaults and without the texts for a search
-  def extended_settings_tile(tile, related: false)
+  # grey of a tile on its defaults and without the texts for a search.
+  # search_only: hidden until the search finds it.
+  def extended_settings_tile(tile, related: false, search_only: false)
     content = safe_join [tag.span(sprite_icon(tile.icon || 'settings', plugin: tile.icon_plugin), class: 'additionals-tile-icon'),
                          tag.span(SettingsTiles.label(tile), class: 'additionals-tile-label',
                                                              data: { additionals_tiles_search_target: 'label' }),
@@ -22,7 +23,8 @@ module AdditionalsSettingsHelper
             class: ['additionals-tile',
                     ('additionals-tile-related' if related),
                     ('additionals-tile-default' if !related && tile.on_defaults?)],
-            data: (additionals_settings_tile_search_data tile unless related)
+            hidden: search_only,
+            data: (additionals_settings_tile_search_data(tile, search_only:) unless related)
   end
 
   # The styles of the tiles in the head of the page and, with anchor, the
@@ -51,6 +53,12 @@ module AdditionalsSettingsHelper
       marks << hidden_field_tag("settings[#{key}][#{Additionals::SettingsSchema::FORM_HASH_MARK}]", '', id: nil)
     end
     safe_join [*marks, tag.div(fields, class: 'box tabular settings additionals-tile-fields')]
+  end
+
+  # The topics for the filter in the order of the page, all of them first
+  def extended_settings_topic_options(topics, selected)
+    options = topics.map { |topic| [SettingsTiles.topic_label(topic), topic] }
+    options_for_select [[l(:label_all), '']] + options, selected
   end
 
   # The plugins with tiles by name for the filter, all of them first

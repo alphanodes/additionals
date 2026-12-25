@@ -97,10 +97,10 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     get :index, params: { plugin: 'additionals' }
 
     assert_response :success
-    assert_select 'a.additionals-tile[href=?]', '/admin/extended_settings/additionals/test_wiki'
-    assert_select 'a.additionals-tile[href=?]', '/admin/info', count: 0
+    assert_select 'a.additionals-tile:not([hidden])[href=?]', '/admin/extended_settings/additionals/test_wiki'
+    assert_select 'a.additionals-tile:not([hidden])[href=?]', '/admin/info', count: 0
     assert_equal TILES.all.select { |tile| tile.plugin == 'additionals' }.to_set { |tile| TILES.topic_label tile.topic },
-                 css_select('.additionals-tiles-group h3').to_set(&:text)
+                 css_select('.additionals-tiles-group:not([hidden]) h3').to_set(&:text)
     assert_select 'p.breadcrumb a[href=?]', '/admin/extended_settings', text: I18n.t(:label_extended_settings)
     assert_select 'h2', text: 'Additionals'
     assert_select 'select#plugin' do
@@ -116,19 +116,66 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     get :index, params: { topic: 'help' }
 
     assert_response :success
-    assert_select 'a.additionals-tile[href=?]', '/admin/extended_settings/additionals/test_help'
-    assert_select 'a.additionals-tile[href=?]', '/admin/extended_settings/additionals/test_wiki', count: 0
-    assert_select '.additionals-tiles-group h3', count: 1
+    assert_select 'a.additionals-tile:not([hidden])[href=?]', '/admin/extended_settings/additionals/test_help'
+    assert_select 'a.additionals-tile:not([hidden])[href=?]', '/admin/extended_settings/additionals/test_wiki', count: 0
+    assert_select '.additionals-tiles-group:not([hidden]) h3', count: 1
     assert_select 'p.breadcrumb a[href=?]', '/admin/extended_settings'
     assert_select 'h2', text: I18n.t(:label_help)
+    # The search finds the others, too, with the title without filter
+    assert_select 'a.additionals-tile', count: TILES.all.size
+    assert_select 'a.additionals-tile[hidden][data-additionals-tiles-search-only][href=?]',
+                  '/admin/extended_settings/additionals/test_wiki'
+    assert_select 'select[data-additionals-tiles-search-target=filter]', count: 2
+    assert_select '[data-additionals-tiles-search-target=unfiltered][hidden] h2', text: I18n.t(:label_extended_settings)
+    # All topics stay on offer, also those without a tile of the filter
+    assert_equal ['', *TILES.all.to_set(&:topic).map(&:to_s)], css_select('select#topic option').pluck('value')
+    assert_select 'select#topic option[selected]', text: I18n.t(:label_help)
+    assert_equal %w[topic plugin], css_select('form[onchange] select').pluck('name')
+    # Tells which filter was chosen last
+    assert_select 'form[onchange*=changed] input[type=hidden][name=changed]'
+  end
+
+  def test_index_filters_by_topic_and_plugin
+    get :index, params: { topic: 'help', plugin: 'additionals' }
+
+    assert_select 'select#topic option[selected][value=help]'
+    assert_select 'select#plugin option[selected][value=additionals]'
+    assert_select 'h2', text: "#{I18n.t :label_help} (Additionals)"
+  end
+
+  def test_index_keeps_the_filter_chosen_last_without_a_tile_for_both
+    TILES.register 'redmine_reporting', :test_other, label: :label_issue_plural, topic: :projects, url: '/admin/info'
+    TILES.register 'additionals', :test_topic, label: :label_wiki, topic: :test_topic, topic_label: :label_wiki, url: '/admin/info'
+    filter = { plugin: 'redmine_reporting', topic: 'test_topic' }
+    plugins = TILES.all.filter_map(&:plugin).to_set
+
+    [filter, filter.merge(changed: 'topic')].each do |params|
+      get(:index, params:)
+
+      assert_select 'a.additionals-tile:not([hidden])', count: 1
+      assert_select 'select#topic option[selected][value=test_topic]'
+      assert_select 'select#plugin option[selected]', count: 0
+      # All plugins stay on offer, also those without a tile in the topic
+      assert_equal plugins, css_select('select#plugin option').pluck('value').compact_blank.to_set
+    end
+
+    get :index, params: filter.merge(changed: 'plugin')
+
+    assert_select 'a.additionals-tile:not([hidden])', count: TILES.all.count { |tile| tile.plugin == 'redmine_reporting' }
+    assert_select 'select#topic option[selected]', count: 0
+    assert_select 'select#plugin option[selected][value=redmine_reporting]'
+  ensure
+    TILES.unregister 'redmine_reporting', :test_other
+    TILES.unregister 'additionals', :test_topic
   end
 
   def test_index_shows_all_tiles_with_an_unknown_plugin
     get :index, params: { plugin: 'unknown', topic: 'unknown' }
 
     assert_response :success
-    assert_select 'a.additionals-tile', count: TILES.all.size
+    assert_select 'a.additionals-tile:not([hidden])', count: TILES.all.size
     assert_select 'select#plugin option[selected]', count: 0
+    assert_select 'select#topic option[selected]', count: 0
     assert_select 'h2', text: I18n.t(:label_extended_settings)
   end
 
@@ -152,7 +199,7 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
   def test_index_shows_the_tabs_of_redmine_as_tiles
     get :index, params: { topic: 'projects' }
 
-    first = css_select('a.additionals-tile').first
+    first = css_select('a.additionals-tile:not([hidden])').first
 
     assert_equal '/settings?tab=projects', first['href']
     assert_equal I18n.t(:label_settings_tile_redmine, tab: I18n.t(:label_project_plural)), first.text.squish
@@ -162,7 +209,7 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
 
     get :index, params: { plugin: 'additionals' }
 
-    assert_select 'a.additionals-tile[href^="/settings?tab="]', count: 0
+    assert_select 'a.additionals-tile:not([hidden])[href^="/settings?tab="]', count: 0
   end
 
   # Below the form: the tab of Redmine the tile complements and the other

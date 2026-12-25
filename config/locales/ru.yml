@@ -302,6 +302,7 @@ ru:
   label_settings_topic_automation: "Автоматизация"
   label_settings_topic_display_texts: "Отображение и тексты"
   label_settings_topic_other_plugins: "Другие модули"
+  label_settings_topic_plural: "Темы"
   label_settings_topic_privacy: "Конфиденциальность"
   label_settings_topic_tags: "Метки"
   label_shared_dashboard_plural: "Общие дашборды"

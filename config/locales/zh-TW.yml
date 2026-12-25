@@ -298,6 +298,7 @@ zh-TW:
   label_settings_topic_automation: "自動化"
   label_settings_topic_display_texts: "顯示與文字"
   label_settings_topic_other_plugins: "其他外掛程式"
+  label_settings_topic_plural: "主題"
   label_settings_topic_privacy: "隱私"
   label_settings_topic_tags: "標籤"
   label_shared_dashboard_plural: "共用的儀表板"

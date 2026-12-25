@@ -298,6 +298,7 @@ es:
   label_settings_topic_automation: "Automatización"
   label_settings_topic_display_texts: "Visualización y textos"
   label_settings_topic_other_plugins: "Otras extensiones"
+  label_settings_topic_plural: "Temas"
   label_settings_topic_privacy: "Privacidad"
   label_settings_topic_tags: "Etiquetas"
   label_shared_dashboard_plural: "Dashboards compartidos"

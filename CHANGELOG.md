@@ -19,6 +19,7 @@
 - Dashboards: names are unique per dashboard type and project, deleting a dashboard returns to its page
 - Dashboards: the issues block of a project links the gantt chart of a plugin that replaces the one of Redmine, while that plugin is active
 - Key figures above charts break long words of their label inside the figure instead of running over its border
+- The macros `tabler`, `fa`, `iframe` and `projects` check the addresses of their links the way Redmine does for links in texts
 - Security: dashboards of a type restricted to some users (e.g. administrators) can only be created by them
 - Chart.js 4.6.4, Chart.js matrix 3.1.1, Chart.js sankey 0.25.2, Chart.js treemap 5.0.3
 - dhtmlxGantt is no longer included

@@ -26,6 +26,12 @@ module Additionals
       defined?(::URI::RFC2396_PARSER) ? ::URI::RFC2396_PARSER : ::URI::DEFAULT_PARSER
     end
 
+    # Whether an address entered by a user may become a link, the rule Redmine applies
+    # to links in formatted text
+    def safe_link_url?(url)
+      ApplicationController.helpers.uri_with_link_safe_scheme? url.to_s
+    end
+
     # Absolute URL of this Redmine including a sub-URI path, from the host and
     # protocol settings (parsed by core's Mailer), never from a request.
     # chomp: core's parser keeps a lone trailing slash of the setting in the host

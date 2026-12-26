@@ -2,6 +2,14 @@
 
 module Additionals
   module Helpers
+    # Extends the helper of redmine_plugin_kit, link_to_url uses it as well: an address
+    # Redmine would not link in formatted text is shown without a link.
+    def link_to_external(name, link, **)
+      return name if link.is_a?(String) && !Additionals.safe_link_url?(link)
+
+      super
+    end
+
     # One link for a whole issue line, subject included.
     #
     # Core's link_to_issue appends the subject *after* the link, so the issue's

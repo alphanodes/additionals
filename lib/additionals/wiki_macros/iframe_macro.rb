@@ -49,7 +49,7 @@ module Additionals
           elsif Setting.protocol == 'https'
             raise 'Invalid url provided to iframe (only full URLs with protocol HTTPS are accepted)'
           else
-            raise 'Invalid url provided to iframe (only full URLs are accepted)'
+            raise 'Invalid url provided to iframe (only full URLs with protocol HTTP or HTTPS are accepted)'
           end
         end
       end
@@ -58,11 +58,9 @@ module Additionals
 
   def self.valid_iframe_url?(url)
     uri = URI.parse url
-    if Setting.protocol == 'https'
-      uri.is_a?(URI::HTTPS) && !uri.host.nil?
-    else
-      !uri.host.nil?
-    end
+    # no scheme: the one of this Redmine, //example.com
+    schemes = Setting.protocol == 'https' ? ['https'] : ['http', 'https', nil]
+    schemes.include?(uri.scheme&.downcase) && uri.host.present?
   rescue URI::InvalidURIError
     false
   end

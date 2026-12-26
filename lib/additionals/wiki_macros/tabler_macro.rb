@@ -50,6 +50,7 @@ module Additionals
         # context (a view), which provides additionals_icon and the tag helpers.
         def render(view, args, options)
           raise view.l(:errors_no_or_invalid_arguments) if options[:color].present? && !valid_color?(options[:color])
+          raise view.l(:errors_no_or_invalid_arguments) if options[:link].present? && !Additionals.safe_link_url?(options[:link])
 
           css_classes = ['additionals-macro-icon']
           css_classes += options[:class].split if options[:class].present?

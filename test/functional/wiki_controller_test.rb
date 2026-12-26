@@ -701,6 +701,62 @@ class WikiControllerTest < Additionals::ControllerTest
     end
   end
 
+  def test_show_with_icon_macros_and_links
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+    macros = %w[tabler fa]
+    { 'https://www.redmine.org' => true,
+      '/projects' => true,
+      'mailto:info@example.com' => true,
+      'tel:+49123' => true,
+      'javascript:alert(1)' => false,
+      'JavaScript:alert(1)' => false,
+      'data:text/html;x' => false,
+      'vbscript:x' => false }.each_with_index do |(link, valid), index|
+      macros.each do |macro|
+        page = WikiPage.generate! content: "{{#{macro}(car, text=Drive, link=#{link})}}", title: "#{__method__}_#{macro}_#{index}"
+        get :show, params: { project_id: 1, id: page.title }
+
+        assert_response :success
+        assert_select 'div.wiki a[href=?]', link, count: valid ? 1 : 0
+        assert_select '#content div.flash.error', text: /No or invalid arguments/, count: valid ? 0 : 1
+      end
+    end
+  end
+
+  def test_show_with_iframe_macro_accepts_web_addresses_only
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+    [['http', 'http://example.com/', true],
+     ['http', 'https://example.com/', true],
+     ['http', '//example.com/', true],
+     ['https', '//example.com/', false],
+     ['http', 'javascript://example.com/%0aalert(1)', false],
+     ['http', 'data://example.com/x', false],
+     ['https', 'https://example.com/', true],
+     ['https', 'http://example.com/', false],
+     ['https', 'javascript://example.com/%0aalert(1)', false]].each_with_index do |(protocol, url, valid), index|
+      page = WikiPage.generate! content: "{{iframe(#{url}, with_link=true)}}", title: "#{__method__}_#{index}"
+      with_settings protocol: do
+        get :show, params: { project_id: 1, id: page.title }
+      end
+
+      assert_response :success
+      assert_select 'div.wiki iframe[src=?]', url, count: valid ? 1 : 0
+      assert_select 'div.wiki a[href=?]', url, count: valid ? 1 : 0
+    end
+  end
+
+  def test_show_with_projects_macro_links_safe_homepages_only
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+    page = WikiPage.generate! content: '{{projects}}', title: __method__.to_s
+    { 'https://example.com' => 1, 'https://müller.example' => 1, 'javascript:alert(1)' => 0 }.each do |homepage, count|
+      projects(:projects_001).update_column :homepage, homepage
+      get :show, params: { project_id: 1, id: page.title }
+
+      assert_select 'tr#project-1 td.name', text: /#{Regexp.escape homepage}/
+      assert_select 'tr#project-1 a[href=?]', homepage, count:
+    end
+  end
+
   def test_show_with_tabler_macro_options
     @request.session[:user_id] = WIKI_MACRO_USER_ID
     page = WikiPage.generate! content: '{{tabler(car, color=#ff0000, text=Drive, link=https://www.redmine.org)}}',

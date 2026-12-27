@@ -241,6 +241,13 @@ module Additionals
       prepend_once Deface::SlimConverter, Additionals::Patches::DefaceSlimConverterPatch
     end
 
+    # Slim is not reloaded either. Its Rails handler exists once Action View is loaded.
+    def apply_slim_patch
+      ActiveSupport.on_load :action_view do
+        Additionals.send :prepend_once, Slim::RailsTemplate, Additionals::Patches::SlimTextTemplatePatch
+      end
+    end
+
     # A reload brings a new module of the same name, which must not join the chain again
     def prepend_once(target, patch)
       target.prepend patch unless target.ancestors.any? { |mod| mod.name == patch.name }
@@ -295,6 +302,7 @@ module Additionals
       Redmine::Search.singleton_class.prepend Additionals::Patches::SearchPatch
 
       apply_deface_patches
+      apply_slim_patch
 
       loader.add_global_helper [Additionals::Helpers,
                                 AdditionalsAssetLoaderHelper,

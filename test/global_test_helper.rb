@@ -691,6 +691,14 @@ module Additionals
       controller_class.new.tap { |c| c.request = ActionDispatch::TestRequest.create }.view_context
     end
 
+    # The text part of the last mail contains the given texts as entered, without HTML entities
+    def assert_unescaped_text_mail(*texts)
+      body = ActionMailer::Base.deliveries.last.text_part.decoded
+
+      texts.each { |text| assert_includes body, text }
+      assert_no_match(/&(amp|lt|gt|quot|#\d+);/, body)
+    end
+
     # Captures everything written to Rails.logger while the block runs and returns
     # it as a string, so a test can assert that a code path stays silent.
     def capture_rails_log

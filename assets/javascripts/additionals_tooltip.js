@@ -158,7 +158,7 @@ const AdditionalsTooltip = (() => {
       left = pointer.x;
       top = pointer.y + POINTER_GAP + height <= window.innerHeight ? pointer.y + POINTER_GAP : pointer.y - POINTER_GAP - height;
     } else {
-      const target = element.getBoundingClientRect();
+      const target = (!element.getClientRects().length && current.place) || element.getBoundingClientRect();
       left = target.left + ((target.width - width) / 2);
       top = target.top - height - GAP >= 0 ? target.top - height - GAP : target.bottom + GAP;
     }
@@ -198,8 +198,9 @@ const AdditionalsTooltip = (() => {
     release,
 
     // Shows a text at once, e.g. the confirmation of a click, and hides it
-    // after the duration
-    flash(element, text, duration = 2000) {
+    // after the duration. The place (a DOMRect) is where the element was, for
+    // one that may be hidden meanwhile, e.g. an entry of the context menu
+    flash(element, text, duration = 2000, place = null) {
       if (!supported) { return; }
 
       release(element);
@@ -210,6 +211,7 @@ const AdditionalsTooltip = (() => {
         title: element.getAttribute('title'),
         describedBy: element.getAttribute('aria-describedby'),
         pointer: null,
+        place,
       };
       element.removeAttribute('title');
       observer.observe(document.body, { childList: true, subtree: true });

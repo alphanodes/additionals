@@ -27,6 +27,7 @@
 - With Redmine 7.0, issues are scheduled around the holidays for everybody of a plugin that manages holidays, as with Redmine 7.1 around its non-working dates
 - Plugins count working days with one company calendar (`Additionals::WorkingDays`): the non-working week days of Redmine, none with all seven set off as in Redmine, and the holidays for everybody
 - Controllers ask `additionals_api_authenticated?` whether a request is signed in with REST API credentials, as Redmine takes them for pages and exports too, not only for `.json` and `.xml`
+- Copy buttons can load their text on click (`clipboard_copy_button url:`), for values that must not be part of the page
 - Controllers check the permission of an export with `additionals_export_requested?`, which takes the Accept header as Rails does for an address without extension
 - The administration entry of the top menu is marked as selected on the start page of the administration
 - Fix the members macro in feeds, which failed for want of a partial in the format of the feed

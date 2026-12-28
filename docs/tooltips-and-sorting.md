@@ -31,7 +31,7 @@ A text shortened by CSS gets its whole text as tooltip with `data-cut-title`, on
   button.edit-title type='button' title=l(:button_edit)
 ```
 
-`AdditionalsTooltip.flash(element, text, duration)` shows a text at once, e.g. the confirmation of a click, and hides it after `duration` milliseconds (default 2000). `AdditionalsTooltip.release(element)` closes the tooltip of an element before its `title` changes, otherwise closing the tooltip later gives back the former title.
+`AdditionalsTooltip.flash(element, text, duration)` shows a text at once, e.g. the confirmation of a click, and hides it after `duration` milliseconds (default 2000). An optional fourth argument, the `DOMRect` of the element, places the text when the element is hidden meanwhile, e.g. an entry of the context menu. `AdditionalsTooltip.release(element)` closes the tooltip of an element before its `title` changes, otherwise closing the tooltip later gives back the former title.
 
 ## Sorting
 

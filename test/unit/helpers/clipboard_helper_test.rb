@@ -22,6 +22,14 @@ class ClipboardHelperTest < Additionals::HelperTest
     assert_nil clipboard_copy_button(nil)
   end
 
+  def test_clipboard_copy_button_with_url_loads_the_text_on_click
+    html = clipboard_copy_button url: '/secrets/1', error_label: 'Not loaded'
+
+    assert_include 'data-clipboard-feedback-url-value="/secrets/1"', html
+    assert_include 'data-clipboard-feedback-error-label-value="Not loaded"', html
+    assert_not_include 'text-value', html
+  end
+
   def test_clipboard_copy_button_with_custom_icon
     html = clipboard_copy_button 'test_text', icon: 'copy-link'
 

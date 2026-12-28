@@ -176,4 +176,12 @@ describe('additionals_tooltip.js', () => {
 
     expect([shown(), element.title]).toEqual([null, 'Copy']);
   });
+
+  it('flashes at the former place of an element hidden meanwhile', () => {
+    const element = render('<a>Copy</a>');
+    window.AdditionalsTooltip.flash(element, 'Failed', 2000, { left: 200, top: 300, bottom: 320, width: 100 });
+
+    expect(tooltip().style.top).not.toBe('0px');
+    expect(parseFloat(tooltip().style.top)).toBeGreaterThan(200);
+  });
 });

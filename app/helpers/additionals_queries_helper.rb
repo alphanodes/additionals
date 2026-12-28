@@ -81,13 +81,13 @@ module AdditionalsQueriesHelper
     end
   end
 
-  def additionals_query_to_xlsx(query, no_id_link: false)
+  def additionals_query_to_xlsx(query, no_id_link: false, entries: query.entries)
     require 'write_xlsx'
 
     options = { no_id_link:,
                 filename: StringIO.new(+'') }
 
-    export_to_xlsx query.entries, query.columns, options
+    export_to_xlsx entries, query.columns, options
     options[:filename].string
   end
 

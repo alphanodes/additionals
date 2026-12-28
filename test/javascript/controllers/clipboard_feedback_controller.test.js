@@ -57,6 +57,44 @@ describe('ClipboardFeedbackController', () => {
     });
   });
 
+  describe('copyFromUrl', () => {
+    const copyFromUrl = (ctx) => ClipboardFeedbackController.prototype.copyFromUrl.call(ctx);
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      AdditionalsHelpers.fetchJSON.mockReset();
+    });
+
+    it('hands the pending text to the clipboard within the click', async () => {
+      let answer;
+      AdditionalsHelpers.fetchJSON.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      vi.stubGlobal('ClipboardItem', class { constructor(items) { this.items = items; } });
+      const write = vi.fn().mockResolvedValue();
+      Object.defineProperty(navigator, 'clipboard', { value: { write }, writable: true });
+
+      const copied = copyFromUrl({ urlValue: '/secrets/1' });
+
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(AdditionalsHelpers.fetchJSON).toHaveBeenCalledWith('/secrets/1', { method: 'POST' });
+
+      answer({ text: 'loaded' });
+      await copied;
+      const blob = await write.mock.calls[0][0][0].items['text/plain'];
+
+      expect([blob.type, blob.size]).toEqual(['text/plain', 'loaded'.length]);
+    });
+
+    it('copies the loaded text without ClipboardItem', async () => {
+      AdditionalsHelpers.fetchJSON.mockResolvedValue({ text: 'loaded' });
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, writable: true });
+      const ctx = { urlValue: '/secrets/1', copyToClipboard: vi.fn().mockResolvedValue() };
+
+      await copyFromUrl(ctx);
+
+      expect(ctx.copyToClipboard).toHaveBeenCalledWith('loaded');
+    });
+  });
+
   describe('showIconFeedback', () => {
     let ctx;
 

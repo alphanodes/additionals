@@ -4,6 +4,8 @@ import { Controller } from '@hotwired/stimulus';
 class ClipboardFeedbackController extends Controller {
   static values = {
     text: String,
+    url: String,
+    errorLabel: String,
     copiedLabel: String,
     originalTitle: String,
   };
@@ -11,13 +13,16 @@ class ClipboardFeedbackController extends Controller {
   copy(event) {
     event.preventDefault();
 
-    if (!this.textValue) {
+    if (!this.textValue && !this.hasUrlValue) {
       return;
     }
 
-    this.copyToClipboard(this.textValue)
+    // The context menu closes with the click
+    const place = this.element.getBoundingClientRect();
+    const copied = this.hasUrlValue ? this.copyFromUrl() : this.copyToClipboard(this.textValue);
+    copied
       .then(() => this.showFeedback())
-      .catch(() => this.showError());
+      .catch(() => this.showError(place));
   }
 
   // -- Feedback --
@@ -48,11 +53,28 @@ class ClipboardFeedbackController extends Controller {
     window.AdditionalsTooltip?.flash(this.element, this.copiedLabelValue, 2000);
   }
 
-  showError() {
+  showError(place) {
     console.error('Failed to copy to clipboard');
+    if (this.hasErrorLabelValue) {
+      window.AdditionalsTooltip?.flash(this.element, this.errorLabelValue, 4000, place);
+    }
   }
 
   // -- Helpers --
+
+  // Loads the text on click, it is not part of the page
+  copyFromUrl() {
+    const text = AdditionalsHelpers.fetchJSON(this.urlValue, { method: 'POST' }).then((data) => data.text);
+
+    // Safari allows writing only within the click itself: it takes the promise
+    // of the text right away and waits for it
+    if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+      const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
+      return navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+    }
+
+    return text.then((value) => this.copyToClipboard(value));
+  }
 
   copyToClipboard(text) {
     if (navigator.clipboard) {

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'zip'
 require File.expand_path "#{File.dirname __FILE__}/locale_key_usage"
 require File.expand_path "#{File.dirname __FILE__}/plugin_check_usage"
 require File.expand_path "#{File.dirname __FILE__}/select_library_usage"
@@ -26,6 +27,19 @@ end
 ActiveSupport::TestCase.teardown do
   WebMock.reset! if defined? WebMock
 end
+
+# travel_to of Rails replaces Time.new and returns a plain Time for subclasses too.
+# Zip::DOSTime then lacks its own methods, and writing a ZIP or XLSX file fails with
+# "undefined method 'to_binary_dos_time'" (rubyzip 3.10.0 and later).
+# Remove this once travel_to respects subclasses of Time.
+module DosTimeUnderTravelTo
+  def new(*args, **)
+    return super if args.empty?
+
+    Class.instance_method(:new).bind_call(self, *args, **)
+  end
+end
+Zip::DOSTime.singleton_class.prepend DosTimeUnderTravelTo
 
 module Additionals
   # Defines the standard I18n tests on the given test class. Plugins use this in their

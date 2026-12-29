@@ -373,7 +373,7 @@ pl:
   text_back_references_label_info: "Nazwij to, co jest liczone, np. „Umowy” dla pola „Osoba kontaktowa”. Jeśli puste, wyświetlana jest nazwa pola."
   text_dashboard_lock_confirmation: "Czy na pewno chcesz zablokować ten dashboard?"
   text_dashboard_unlock_confirmation: "Czy na pewno chcesz odblokować ten dashboard?"
-  text_show_back_references_info: "Strona powiązanego rekordu pokazuje, ile wpisów używa go w tym polu. Wymaga opcji „%{filter}”."
+  text_show_back_references_info: "Strona powiązanego rekordu pokazuje, ile wpisów używa go w tym polu. Z opcją „%{filter}” liczba prowadzi do listy tych wpisów."
   top_rules_help: "Tutaj możesz zdefiniować reguły obowiązujące dla zagadnień we wszystkich projektach."
   top_wiki_help: "Tutaj możesz zdefiniować zawartość i ustawienia wiki."
   wiki_pdf_remove_attachments_info: "Jeśli włączone, pliki załączone do strony wiki nie są wyświetlane w widoku PDF."

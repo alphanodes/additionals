@@ -365,7 +365,7 @@ ko:
   text_back_references_label_info: "집계 대상의 이름을 입력하세요. 예: \"담당자\" 항목에는 \"계약\". 비워 두면 항목 이름이 표시됩니다."
   text_dashboard_lock_confirmation: "이 대시보드를 잠그시겠습니까?"
   text_dashboard_unlock_confirmation: "이 대시보드의 잠금을 해제하시겠습니까?"
-  text_show_back_references_info: "연결된 레코드의 페이지에 이 항목에서 해당 레코드를 사용하는 항목의 수를 표시합니다. \"%{filter}\" 설정이 필요합니다."
+  text_show_back_references_info: "연결된 레코드의 페이지에 이 항목에서 해당 레코드를 사용하는 항목의 수를 표시합니다. \"%{filter}\" 설정을 사용하면 숫자가 해당 항목 목록으로 연결됩니다."
   top_rules_help: "모든 프로젝트의 일감에 적용할 규칙을 여기에서 정의할 수 있습니다."
   top_wiki_help: "위키의 콘텐츠와 설정을 여기에서 정의할 수 있습니다."
   wiki_pdf_remove_attachments_info: "켜면 위키 페이지에 첨부된 파일이 PDF 보기에 표시되지 않습니다."

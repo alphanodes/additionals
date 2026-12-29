@@ -365,7 +365,7 @@ zh:
   text_back_references_label_info: "填写所统计内容的名称，例如字段“联系人”可填写“合同”。留空时显示字段名称。"
   text_dashboard_lock_confirmation: "确定要锁定此仪表盘吗？"
   text_dashboard_unlock_confirmation: "确定要解除此仪表盘的锁定吗？"
-  text_show_back_references_info: "关联记录的页面会显示有多少条目在此字段中使用该记录。需要启用“%{filter}”。"
+  text_show_back_references_info: "关联记录的页面会显示有多少条目在此字段中使用该记录。启用“%{filter}”后，该数字会链接到这些条目的列表。"
   top_rules_help: "在此可以定义适用于所有项目中问题的规则。"
   top_wiki_help: "在此可以定义 Wiki 的内容和设置。"
   wiki_pdf_remove_attachments_info: "启用后，Wiki 页面的附件不在 PDF 视图中显示。"

@@ -44,14 +44,20 @@ class BackReferencesTest < Additionals::TestCase
     assert_empty references
   end
 
-  def test_nothing_unless_the_field_is_a_filter_with_the_option
+  def test_nothing_without_the_option
     use_in issues(:issues_002)
+    @field.update! show_back_references: '0'
 
-    [{ show_back_references: '0' }, { show_back_references: '1', is_filter: false }].each do |attributes|
-      @field.update! attributes
+    assert_empty references
+  end
 
-      assert_empty references, attributes.inspect
-    end
+  def test_counts_without_a_list_if_the_field_is_no_filter
+    use_in issues(:issues_002), issues(:issues_008)
+    @field.update! is_filter: false
+    reference = references.first
+
+    assert_equal ['Found in', 2], [reference.label, reference.count]
+    assert_nil reference.url
   end
 
   def test_leaves_out_what_the_user_may_not_see
@@ -59,14 +65,22 @@ class BackReferencesTest < Additionals::TestCase
     issues(:issues_002).update_columns is_private: true, author_id: 1, assigned_to_id: nil
     User.current = users :users_009
 
-    assert_empty references
+    assert_empty_with_and_without_filter
   end
 
   def test_leaves_out_a_field_the_user_may_not_see
     use_in issues(:issues_002)
     @field.update! visible: false, role_ids: [3]
 
-    assert_empty references
+    assert_empty_with_and_without_filter
+  end
+
+  def test_counts_only_projects_whose_role_may_see_the_field
+    use_in issues(:issues_001), issues(:issues_004)
+    # users_002 is manager in the project of the first issue, but not in the one of the second
+    @field.update! visible: false, role_ids: [1], is_filter: false
+
+    assert_equal [1], references.map(&:count)
   end
 
   def test_nothing_while_the_module_of_the_entries_is_disabled
@@ -85,6 +99,14 @@ class BackReferencesTest < Additionals::TestCase
   end
 
   private
+
+  def assert_empty_with_and_without_filter
+    [true, false].each do |is_filter|
+      @field.update! is_filter: is_filter
+
+      assert_empty references, "is_filter: #{is_filter}"
+    end
+  end
 
   def references
     with_back_references_for('version') { Additionals::BackReferences.for @version }

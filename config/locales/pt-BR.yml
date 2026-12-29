@@ -365,7 +365,7 @@ pt-BR:
   text_back_references_label_info: "Informe o que é contado, p. ex. \"Contratos\" para o campo \"Pessoa de contato\". Se vazio, é exibido o nome do campo."
   text_dashboard_lock_confirmation: "Tem certeza de que deseja bloquear este dashboard?"
   text_dashboard_unlock_confirmation: "Tem certeza de que deseja desbloquear este dashboard?"
-  text_show_back_references_info: "A página do registro vinculado mostra quantas entradas o usam neste campo. Requer \"%{filter}\"."
+  text_show_back_references_info: "A página do registro vinculado mostra quantas entradas o usam neste campo. Com \"%{filter}\", o número leva à lista dessas entradas."
   top_rules_help: "Aqui você pode definir regras que valem para as tarefas de todos os projetos."
   top_wiki_help: "Aqui você pode definir conteúdos e configurações da wiki."
   wiki_pdf_remove_attachments_info: "Se ativado, os arquivos anexados à página wiki não são exibidos na visualização em PDF."

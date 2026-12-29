@@ -365,7 +365,7 @@ fr:
   text_back_references_label_info: "Indiquez ce qui est compté, p. ex. « Contrats » pour le champ « Interlocuteur ». Si ce texte est vide, le nom du champ est affiché."
   text_dashboard_lock_confirmation: "Voulez-vous vraiment verrouiller ce dashboard ?"
   text_dashboard_unlock_confirmation: "Voulez-vous vraiment déverrouiller ce dashboard ?"
-  text_show_back_references_info: "La page de l'enregistrement lié indique combien d'entrées l'utilisent dans ce champ. Nécessite « %{filter} »."
+  text_show_back_references_info: "La page de l'enregistrement lié indique combien d'entrées l'utilisent dans ce champ. Avec « %{filter} », le nombre renvoie à la liste de ces entrées."
   top_rules_help: "Vous pouvez définir ici des règles qui s'appliquent aux demandes de tous les projets."
   top_wiki_help: "Vous pouvez définir ici le contenu et les paramètres du wiki."
   wiki_pdf_remove_attachments_info: "Si activé, les fichiers joints à la page wiki ne s'affichent pas dans la vue PDF."

@@ -1,6 +1,6 @@
 # Back References
 
-A custom field that refers to a record, for example to a contact, shows on the page of that record where it is used. The administrator turns this on for each field with "Show at the linked record", which also needs "Used as a filter".
+A custom field that refers to a record, for example to a contact, shows on the page of that record where it is used. The administrator turns this on for each field with "Show at the linked record". The number links to the list of these entries if the field is also "Used as a filter", otherwise it stands alone.
 
 Entries are counted with the query class of their list. So the number is always the one the linked list shows, and the visibility of entries and fields is that of the query. Do not count in another way. Entries of every status count.
 

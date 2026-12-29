@@ -365,7 +365,7 @@ ja:
   text_back_references_label_info: "数える対象の名前を入力します。例: フィールド「担当者」には「契約」。空の場合はフィールド名を表示します。"
   text_dashboard_lock_confirmation: "このダッシュボードをロックしてもよろしいですか?"
   text_dashboard_unlock_confirmation: "このダッシュボードのロックを解除してもよろしいですか?"
-  text_show_back_references_info: "リンク先のレコードのページに、このフィールドでそのレコードを使用しているエントリの数を表示します。「%{filter}」が必要です。"
+  text_show_back_references_info: "リンク先のレコードのページに、このフィールドでそのレコードを使用しているエントリの数を表示します。「%{filter}」を有効にすると、数からそのエントリの一覧に移動できます。"
   top_rules_help: "すべてのプロジェクトのチケットに適用するルールをここで定義できます。"
   top_wiki_help: "Wiki のコンテンツと設定をここで定義できます。"
   wiki_pdf_remove_attachments_info: "有効にすると、Wiki ページに添付されたファイルは PDF 表示に含まれません。"

@@ -365,7 +365,7 @@ zh-TW:
   text_back_references_label_info: "填寫所統計內容的名稱，例如欄位「聯絡人」可填寫「合約」。留空時顯示欄位名稱。"
   text_dashboard_lock_confirmation: "確定要鎖定此儀表板嗎？"
   text_dashboard_unlock_confirmation: "確定要解除此儀表板的鎖定嗎？"
-  text_show_back_references_info: "關聯記錄的頁面會顯示有多少項目在此欄位中使用該記錄。需要啟用「%{filter}」。"
+  text_show_back_references_info: "關聯記錄的頁面會顯示有多少項目在此欄位中使用該記錄。啟用「%{filter}」後，該數字會連結到這些項目的清單。"
   top_rules_help: "在此可以定義適用於所有專案中議題的規則。"
   top_wiki_help: "在此可以定義 Wiki 的內容和設定。"
   wiki_pdf_remove_attachments_info: "啟用後，Wiki 頁面的附件不會在 PDF 檢視中顯示。"

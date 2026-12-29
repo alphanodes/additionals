@@ -6,6 +6,7 @@ module Additionals
   #
   # Entries are counted with the query class of their list, so the number is always
   # the one the linked list shows, with the same visibility of entries and fields.
+  # The list can only be linked if the field is a filter, otherwise the number stands alone.
   # Closed or invalid entries count too: they still belong to the record.
   class BackReferences
     # query:          class name of the query of the list
@@ -14,7 +15,7 @@ module Additionals
     # list_allowed:   whether the current user may open the list over all projects
     Source = Data.define :query, :url, :project_module, :list_allowed
 
-    # url is nil if the user may not open the list
+    # url is nil if the user may not open the list or the field is no filter
     Reference = Data.define :label, :count, :url, :list_params
 
     class << self
@@ -50,7 +51,8 @@ module Additionals
           supported_format?(format) && format.target_class.name == record.class.name
         end
 
-        fields = CustomField.where(type: active_field_types, field_format: formats.map(&:name), is_filter: true)
+        fields = CustomField.visible
+                            .where(type: active_field_types, field_format: formats.map(&:name))
                             .sorted
                             .select { |field| field.show_back_references? && supported?(field) }
         fields_in_use fields, record
@@ -75,7 +77,7 @@ module Additionals
 
       def reference_for(field, record)
         source = sources[field.class.customized_class.name]
-        query = query_for source, "cf_#{field.id}", record
+        query = query_for source, field, record
         return unless query
 
         # a scope may join, e.g. a contact comes once for each of its projects
@@ -84,16 +86,25 @@ module Additionals
 
         Reference.new label: field.back_references_label.presence || field.name,
                       count:,
-                      url: (source.url if source.list_allowed.call),
+                      url: (source.url if field.is_filter? && source.list_allowed.call),
                       list_params: query.as_params
       end
 
       # nil if the user may not filter by the field: the query drops such a filter
       # and would count all entries
-      def query_for(source, filter, record)
+      def query_for(source, field, record)
+        filter = "cf_#{field.id}"
         query = source.query.constantize.new name: '_', filters: {}
+        offer_filter query, field unless field.is_filter?
         query.add_filter filter, '=', [record.id.to_s]
         query if query.has_filter? filter
+      end
+
+      # Lets this one query filter by a field that lists do not offer as filter. The
+      # own filters have to be there first, the query would not add them anymore.
+      def offer_filter(query, field)
+        query.available_filters
+        query.send :add_custom_field_filter, field
       end
     end
   end

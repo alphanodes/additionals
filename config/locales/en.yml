@@ -365,7 +365,7 @@ en:
   text_back_references_label_info: "Name what is counted, e.g. \"Contracts\" for the field \"Contact person\". If empty, the name of the field is shown."
   text_dashboard_lock_confirmation: "Are you sure you want to lock this dashboard?"
   text_dashboard_unlock_confirmation: "Are you sure you want to unlock this dashboard?"
-  text_show_back_references_info: "The page of the linked record shows how many entries use it in this field. Requires \"%{filter}\"."
+  text_show_back_references_info: "The page of the linked record shows how many entries use it in this field. With \"%{filter}\", the number links to the list of these entries."
   top_rules_help: "Here you can define rules, which are used in issues of all projects."
   top_wiki_help: "Here you can define contents and settings for your Wiki."
   wiki_pdf_remove_attachments_info: "If active, the files attached to the wiki page are not displayed in the PDF view."

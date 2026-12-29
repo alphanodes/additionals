@@ -369,7 +369,7 @@ cs:
   text_back_references_label_info: "Pojmenuj, co se počítá, např. „Smlouvy“ u pole „Kontaktní osoba“. Bez zadání se zobrazí název pole."
   text_dashboard_lock_confirmation: "Opravdu chcete tento dashboard zamknout?"
   text_dashboard_unlock_confirmation: "Opravdu chcete tento dashboard odemknout?"
-  text_show_back_references_info: "Stránka propojeného záznamu ukazuje, kolik položek jej v tomto poli používá. Vyžaduje „%{filter}“."
+  text_show_back_references_info: "Stránka propojeného záznamu ukazuje, kolik položek jej v tomto poli používá. S volbou „%{filter}“ vede počet na seznam těchto položek."
   top_rules_help: "Zde můžete definovat pravidla, která platí pro úkoly ve všech projektech."
   top_wiki_help: "Zde můžete definovat obsah a nastavení wiki."
   wiki_pdf_remove_attachments_info: "Je-li zapnuto, soubory připojené ke stránce wiki se v zobrazení PDF nezobrazí."

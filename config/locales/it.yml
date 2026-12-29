@@ -365,7 +365,7 @@ it:
   text_back_references_label_info: "Indica che cosa viene contato, ad es. \"Contratti\" per il campo \"Persona di contatto\". Se vuoto, viene mostrato il nome del campo."
   text_dashboard_lock_confirmation: "Vuoi davvero bloccare questa dashboard?"
   text_dashboard_unlock_confirmation: "Vuoi davvero sbloccare questa dashboard?"
-  text_show_back_references_info: "La pagina del record collegato mostra quante voci lo usano in questo campo. Richiede \"%{filter}\"."
+  text_show_back_references_info: "La pagina del record collegato mostra quante voci lo usano in questo campo. Con \"%{filter}\" il numero rimanda all'elenco di queste voci."
   top_rules_help: "Qui puoi definire regole che valgono per le segnalazioni di tutti i progetti."
   top_wiki_help: "Qui puoi definire contenuti e impostazioni del wiki."
   wiki_pdf_remove_attachments_info: "Se attivo, i file allegati alla pagina wiki non vengono mostrati nella vista PDF."

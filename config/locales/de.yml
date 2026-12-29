@@ -365,7 +365,7 @@ de:
   text_back_references_label_info: "Benenne, was gezählt wird, z.B. „Verträge“ beim Feld „Ansprechpartner“. Ohne Angabe erscheint der Feldname."
   text_dashboard_lock_confirmation: "Möchtest du dieses Dashboard wirklich sperren?"
   text_dashboard_unlock_confirmation: "Möchtest du die Sperre für dieses Dashboard wirklich aufheben?"
-  text_show_back_references_info: "Die Seite des verknüpften Datensatzes zeigt, wie viele Einträge ihn in diesem Feld verwenden. Setzt „%{filter}“ voraus."
+  text_show_back_references_info: "Die Seite des verknüpften Datensatzes zeigt, wie viele Einträge ihn in diesem Feld verwenden. Mit „%{filter}“ führt die Anzahl zur Liste dieser Einträge."
   top_rules_help: "Hier können Regeln konfiguriert werden, die den Umgang mit Tickets festlegen. Sobald eine Regel aktiviert wurde, wirkt sich diese auf alle Projekte aus."
   top_wiki_help: "Hier kannst du Inhalte und Einstellungen für das Wiki festlegen."
   wiki_pdf_remove_attachments_info: "Wenn aktiv, werden die an die Wiki-Seite angehängten Dateien nicht in der PDF-Ansicht angezeigt."

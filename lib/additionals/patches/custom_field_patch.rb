@@ -10,8 +10,9 @@ module Additionals
 
         # See Additionals::BackReferences
         store_accessor :format_store, :show_back_references, :back_references_label
-        safe_attributes 'show_back_references', 'back_references_label',
-                        if: ->(custom_field, _user) { Additionals::BackReferences.supported? custom_field }
+        # Without a condition on the format: a new field gets its format in the same
+        # assignment, the condition would still see none and drop the values
+        safe_attributes 'show_back_references', 'back_references_label'
       end
 
       module InstanceMethods

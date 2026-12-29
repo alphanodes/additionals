@@ -6,24 +6,26 @@ module Additionals
   #
   # Entries are counted with the query class of their list, so the number is always
   # the one the linked list shows, with the same visibility of entries and fields.
+  # Closed or invalid entries count too: they still belong to the record.
   class BackReferences
-    # query:   class name of the query of the list
-    # path:    route helper of the list
-    # filters: filters in addition to the custom field, { name => [operator, values] }
-    Source = Data.define :query, :path, :filters
+    # query:          class name of the query of the list
+    # url:            route helper of the list, as _url: mails have no _path helpers
+    # project_module: nothing is shown while this module is disabled for all projects
+    # list_allowed:   whether the current user may open the list over all projects
+    Source = Data.define :query, :url, :project_module, :list_allowed
 
-    Reference = Data.define :label, :count, :path, :list_params
+    # url is nil if the user may not open the list
+    Reference = Data.define :label, :count, :url, :list_params
 
     class << self
       # Registers the entities of a plugin as source, called in its setup
-      def register(class_name, query:, path:, filters: {})
-        sources[class_name.to_s] = Source.new(query:, path:, filters:)
+      def register(class_name, query:, url:, project_module:, list_allowed: -> { true })
+        sources[class_name.to_s] = Source.new(query:, url:, project_module:, list_allowed:)
       end
 
       def sources
-        @sources ||= { 'Issue' => Source.new(query: 'IssueQuery',
-                                             path: :issues_path,
-                                             filters: { 'status_id' => ['*', ['']] }) }
+        @sources ||= { 'Issue' => Source.new(query: 'IssueQuery', url: :issues_url, project_module: :issue_tracking,
+                                             list_allowed: -> { true }) }
       end
 
       # Whether the option is offered for the field
@@ -32,6 +34,8 @@ module Additionals
       end
 
       def for(record)
+        return [] if record.new_record?
+
         fields_for(record).filter_map { |field| reference_for field, record }
       end
 
@@ -46,9 +50,27 @@ module Additionals
           supported_format?(format) && format.target_class.name == record.class.name
         end
 
-        CustomField.where(field_format: formats.map(&:name), is_filter: true)
-                   .sorted
-                   .select { |field| field.show_back_references? && supported?(field) }
+        fields = CustomField.where(type: active_field_types, field_format: formats.map(&:name), is_filter: true)
+                            .sorted
+                            .select { |field| field.show_back_references? && supported?(field) }
+        fields_in_use fields, record
+      end
+
+      # Limits the query to known classes too: a field left behind by a removed
+      # plugin has none anymore and could not be loaded
+      def active_field_types
+        active = sources.select { |_name, source| Redmine::AccessControl.active_module? source.project_module }
+        active.keys.map { |name| "#{name}CustomField" }
+      end
+
+      # Building a query with all its filters is expensive, most fields do not need it
+      def fields_in_use(fields, record)
+        return [] if fields.empty?
+
+        used_ids = CustomValue.where(custom_field_id: fields.map(&:id), value: record.id.to_s)
+                              .distinct
+                              .pluck(:custom_field_id)
+        fields.select { |field| used_ids.include? field.id }
       end
 
       def reference_for(field, record)
@@ -56,12 +78,13 @@ module Additionals
         query = query_for source, "cf_#{field.id}", record
         return unless query
 
-        count = query.base_scope.count
+        # a scope may join, e.g. a contact comes once for each of its projects
+        count = query.base_scope.distinct.count :id
         return if count.zero?
 
         Reference.new label: field.back_references_label.presence || field.name,
                       count:,
-                      path: source.path,
+                      url: (source.url if source.list_allowed.call),
                       list_params: query.as_params
       end
 
@@ -69,7 +92,6 @@ module Additionals
       # and would count all entries
       def query_for(source, filter, record)
         query = source.query.constantize.new name: '_', filters: {}
-        source.filters.each { |name, (operator, values)| query.add_filter name, operator, values }
         query.add_filter filter, '=', [record.id.to_s]
         query if query.has_filter? filter
       end

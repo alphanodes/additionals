@@ -213,6 +213,23 @@ module Additionals
       tag.span safe_join([label, ':']), class: 'label'
     end
 
+    # Number of entries of a back reference with the link to their list, without
+    # the link if the user may not open it. In mails and exports the link contains
+    # the host: textilizable sets @only_path, but the include macro of Redmine
+    # resets it, so mails are recognized by their controller.
+    #
+    # @param reference [Additionals::BackReferences::Reference]
+    # @return [String]
+    def link_to_back_reference(reference)
+      count = number_with_delimiter reference.count
+      return count unless reference.url
+
+      only_path = @only_path != false && !controller.is_a?(ActionMailer::Base)
+      link_to safe_join([count, svg_icon_tag('filter')]),
+              public_send(reference.url, reference.list_params.merge(only_path:)),
+              class: 'icon'
+    end
+
     def label_with_count(label, info, only_positive: false)
       text = label.is_a?(Symbol) ? l(label) : label
       if info.blank? || only_positive && !info.positive?

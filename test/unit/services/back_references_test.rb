@@ -37,6 +37,13 @@ class BackReferencesTest < Additionals::TestCase
     assert_empty references
   end
 
+  def test_nothing_for_a_new_record
+    use_in issues(:issues_002)
+    @version = Version.new
+
+    assert_empty references
+  end
+
   def test_nothing_unless_the_field_is_a_filter_with_the_option
     use_in issues(:issues_002)
 
@@ -58,6 +65,21 @@ class BackReferencesTest < Additionals::TestCase
   def test_leaves_out_a_field_the_user_may_not_see
     use_in issues(:issues_002)
     @field.update! visible: false, role_ids: [3]
+
+    assert_empty references
+  end
+
+  def test_nothing_while_the_module_of_the_entries_is_disabled
+    use_in issues(:issues_002)
+
+    with_plugin_settings 'additionals', disabled_modules: ['issue_tracking'] do
+      assert_empty references
+    end
+  end
+
+  def test_ignores_a_field_left_behind_by_a_removed_plugin
+    leftover = IssueCustomField.create! name: 'Leftover', field_format: 'version', is_filter: true
+    CustomField.where(id: leftover.id).update_all type: 'RemovedPluginCustomField'
 
     assert_empty references
   end

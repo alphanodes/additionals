@@ -5,7 +5,7 @@
 - `Additionals.visible_module?` tells global menu entries whether a module is enabled in a visible project, with one query per request for all modules; the issues, spent time, gantt, calendar and news entries of Redmine use it
 - Extended settings: Administration » Extended settings shows the settings of plugins as tiles by topic (issues, users, projects, ...), the settings of additionals included, with a search for tiles, also by the name of their plugin, their topic and synonyms, and for single settings (those of Redmine included), the tabs of the Redmine settings as tiles and links between settings that belong together; its former settings page leads there (see `docs/extended-settings.md`)
 - Plugins extend the REST API answers of Redmine and of other plugins, the issue list included, without copying its templates (see `docs/api-extensions.md`)
-- Custom fields that refer to a record of a plugin can show on its page how many entries use it, with a link to their list (see `docs/back-references.md`)
+- Custom fields that refer to a record of a plugin can show on the page of this record how many entries use it, with a link to their list (see `docs/back-references.md`)
 - The project and time entry lists of the REST API load the enabled modules of their projects at once
 - The dashboard API offers no `api_dashboard_show` hook anymore, API extensions take its place
 - Custom fields with full text formatting in plugin forms follow the wiki toolbar of Redmine 7.1

@@ -83,6 +83,18 @@ class CustomFieldsControllerTest < Additionals::ControllerTest
     assert_select 'input[type=text][name=?]', 'custom_field[back_references_label]', count: 1
   end
 
+  def test_create_saves_the_back_references_options
+    with_back_references_for 'version' do
+      post :create, params: { type: 'IssueCustomField',
+                              custom_field: { name: 'Found in', field_format: 'version',
+                                              show_back_references: '1', back_references_label: 'Findings' } }
+    end
+    field = IssueCustomField.find_by name: 'Found in'
+
+    assert_predicate field, :show_back_references?
+    assert_equal 'Findings', field.back_references_label
+  end
+
   def test_update_saves_the_back_references_options
     field = IssueCustomField.create! name: 'Found in', field_format: 'version'
 

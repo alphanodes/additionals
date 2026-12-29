@@ -1,0 +1,8 @@
+- references = Additionals::BackReferences.for record
+- if references.any?
+  = issue_fields_rows do |rows|
+    - references.each_with_index do |reference, index|
+      - rows.public_send index.even? ? :left : :right,
+                         reference.label,
+                         link_to_back_reference(reference),
+                         class: 'back-reference'

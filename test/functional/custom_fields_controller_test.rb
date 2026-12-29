@@ -6,6 +6,8 @@ require File.expand_path '../../test_helper', __FILE__
 # user scope selector (all / active / project / roles) for the entities a
 # plugin registers, issue fields stand in for them here.
 class CustomFieldsControllerTest < Additionals::ControllerTest
+  include Additionals::BackReferencesTestHelper
+
   def setup
     @request.session[:user_id] = 1
   end
@@ -66,5 +68,30 @@ class CustomFieldsControllerTest < Additionals::ControllerTest
     get :edit, params: { id: field.id }
 
     assert_select 'select#custom_field_possible_principals option[value=group][selected=selected]'
+  end
+
+  def test_back_references_are_offered_for_supported_formats_only
+    field = IssueCustomField.create! name: 'Found in', field_format: 'version'
+
+    get :edit, params: { id: field.id }
+
+    assert_select 'input[name=?]', 'custom_field[show_back_references]', count: 0
+
+    with_back_references_for('version') { get :edit, params: { id: field.id } }
+
+    assert_select 'input[type=checkbox][name=?]', 'custom_field[show_back_references]', count: 1
+    assert_select 'input[type=text][name=?]', 'custom_field[back_references_label]', count: 1
+  end
+
+  def test_update_saves_the_back_references_options
+    field = IssueCustomField.create! name: 'Found in', field_format: 'version'
+
+    with_back_references_for 'version' do
+      put :update, params: { id: field.id, custom_field: { show_back_references: '1', back_references_label: 'Findings' } }
+    end
+    field.reload
+
+    assert_predicate field, :show_back_references?
+    assert_equal 'Findings', field.back_references_label
   end
 end

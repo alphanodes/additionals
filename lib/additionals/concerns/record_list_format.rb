@@ -12,6 +12,10 @@ module Additionals
     # Redmine runs with include_all_helpers = false, so the helper is not
     # available in every view - plain text is the fallback there.
     module RecordListFormat
+      # Whether the page of a record shows where custom fields of this format use it.
+      # A format says so once that page renders additionals/back_references.
+      def back_references_supported? = false
+
       def formatted_custom_value(view, custom_value, html = false) # rubocop:disable Style/OptionalBooleanParameter
         records = target_class.where id: custom_value.value
         return records.map(&:to_s).to_comma_list unless html && view.respond_to?(record_renderer)

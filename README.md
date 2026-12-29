@@ -107,6 +107,7 @@ The [Library Loader](docs/libraries.md) lists all library names and describes lo
 * [Collapsible Sections](docs/collapsible-sections.md): sections that open their content, also loaded on opening
 * [Tooltips and Sorting](docs/tooltips-and-sorting.md): tooltips and drag and drop without jQuery UI
 * [Field Templates](docs/field-templates.md): templates of field values for list macros and display names
+* [Back References](docs/back-references.md): records show the custom fields that refer to them
 * [Updating mermaid](docs/updating-mermaid.md)
 
 ### Plugins using additionals

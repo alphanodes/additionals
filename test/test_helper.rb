@@ -21,6 +21,7 @@ require File.expand_path "#{File.dirname __FILE__}/../../../test/test_helper"
 require File.expand_path "#{File.dirname __FILE__}/global_fixtures_helper"
 require File.expand_path "#{File.dirname __FILE__}/global_test_helper"
 require File.expand_path "#{File.dirname __FILE__}/crud_controller_base"
+require File.expand_path "#{File.dirname __FILE__}/back_references_test_helper"
 
 module Additionals
   module TestHelper

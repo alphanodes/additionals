@@ -1,0 +1,7 @@
+- Additionals::BackReferences.for(record).each do |reference|
+  li.back-reference
+    = attribute_label reference.label
+    '
+    = link_to public_send(reference.path, reference.list_params), class: 'icon' do
+      = number_with_delimiter reference.count
+      = svg_icon_tag 'filter'

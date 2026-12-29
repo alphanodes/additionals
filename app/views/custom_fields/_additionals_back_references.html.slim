@@ -1,0 +1,7 @@
+- if Additionals::BackReferences.supported? custom_field
+  p
+    = form.check_box :show_back_references
+    em.info = l :text_show_back_references_info, filter: l(:field_is_filter)
+  p
+    = form.text_field :back_references_label, size: 50, placeholder: custom_field.name
+    em.info = l :text_back_references_label_info

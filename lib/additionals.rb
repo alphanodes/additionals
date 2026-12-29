@@ -262,6 +262,7 @@ module Additionals
                           ApplicationController
                           ApplicationHelper
                           AutoCompletesController
+                          CustomField
                           CustomFieldsHelper
                           Issue
                           TimeEntry

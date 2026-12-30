@@ -52,7 +52,7 @@ jobs:
     - run: yarn install
 
     - name: Run Stylelint
-      run: node_modules/.bin/stylelint assets/stylesheets/
+      run: node_modules/.bin/stylelint "assets/stylesheets/**/*.css"
 
     - name: Run ESLint
       run: node_modules/.bin/eslint assets/javascripts/ test/javascript/

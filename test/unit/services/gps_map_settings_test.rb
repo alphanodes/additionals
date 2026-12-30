@@ -33,6 +33,12 @@ class GpsMapSettingsTest < Additionals::TestCase
     end
   end
 
+  def test_own_server_with_umlaut_and_port_is_named_by_its_host
+    with_plugin_settings 'additionals', gps_map_server_url: 'https://karten.münchen.de:8080/{z}/{x}/{y}.png' do
+      assert_equal 'karten.münchen.de', Additionals::GpsMapSettings.layers.first[:name]
+    end
+  end
+
   def test_overlay
     assert_nil Additionals::GpsMapSettings.overlay
 
@@ -51,6 +57,8 @@ class GpsMapSettingsTest < Additionals::TestCase
   def test_valid_tile_url
     assert Additionals::GpsMapSettings.valid_tile_url?(SERVER_URL)
     assert_not Additionals::GpsMapSettings.valid_tile_url?('https://tiles.example.com/map.png')
+    assert Additionals::GpsMapSettings.valid_tile_url?('https://{s}.example.com/{z}/{x}/{y}{r}.png')
+    assert_not Additionals::GpsMapSettings.valid_tile_url?("#{SERVER_URL}?key={apikey}")
     assert_not Additionals::GpsMapSettings.valid_tile_url?('javascript:alert(1)//{z}{x}{y}')
   end
 end

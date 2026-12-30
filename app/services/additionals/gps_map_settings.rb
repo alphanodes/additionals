@@ -26,6 +26,9 @@ module Additionals
 
     DEFAULT_LAYERS = %w[osm topo].freeze
 
+    # Leaflet fails to draw the map with any other placeholder
+    TILE_PLACEHOLDERS = %w[z x y s r].freeze
+
     class << self
       def bundled_layer_options
         BUNDLED_LAYERS.map { |key, layer| [layer[:name], key] }
@@ -48,7 +51,11 @@ module Additionals
       end
 
       def valid_tile_url?(url)
-        url.blank? || (url.match?(%r{\Ahttps?://[^/\s]+/\S*\z}i) && %w[{z} {x} {y}].all? { |part| url.include? part })
+        return true if url.blank?
+
+        placeholders = url.scan(/\{([^}]*)\}/).flatten
+        url.match?(%r{\Ahttps?://[^/\s]+/\S*\z}i) &&
+          (%w[z x y] - placeholders).empty? && (placeholders - TILE_PLACEHOLDERS).empty?
       end
 
       # A path of the same server or a full address
@@ -62,7 +69,7 @@ module Additionals
         url = Additionals.setting(:gps_map_server_url).to_s
         return if url.blank? || !valid_tile_url?(url)
 
-        { name: Additionals.setting(:gps_map_server_name).presence || URI.parse(url[%r{\Ahttps?://[^/]+}i].delete('{}')).host,
+        { name: Additionals.setting(:gps_map_server_name).presence || url[%r{\Ahttps?://([^/:]+)}i, 1],
           url:,
           maxZoom: 19,
           # Leaflet takes the attribution for HTML

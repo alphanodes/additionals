@@ -1443,16 +1443,78 @@ class WikiControllerTest < Additionals::ControllerTest
     assert_select '.gps-points span.gps', text: 'Fels: OSM Gmap Bayern Wandern Route', count: 1
   end
 
+  def test_gps_macro_draws_maps_on_pages_only
+    gps = Additionals::WikiMacros::GpsMacro
+    supported = lambda do |format, xhr: false|
+      request = Struct.new(:format, :xhr?).new Mime[format], xhr
+      gps.map_supported? Struct.new(:controller).new(Struct.new(:request).new(request))
+    end
+
+    assert supported.call(:html)
+    assert supported.call(:js, xhr: true)
+    assert_not supported.call(:pdf)
+    assert_not supported.call(:atom)
+    assert_not gps.map_supported?(Struct.new(:controller).new(nil))
+  end
+
   def test_pdf_with_gps_macro_with_map
     @request.session[:user_id] = WIKI_MACRO_USER_ID
     page = WikiPage.generate! content: "{{gps(map=true)\nParkplatz 49.60199, 11.59929\n}}",
                               title: __method__.to_s
+    Additionals::WikiMacros::GpsMacro.expects(:render_map).never
 
     get :show,
         params: { project_id: 1, id: page.title, format: 'pdf' }
 
     assert_response :success
     assert_equal 'application/pdf', @response.media_type
+  end
+
+  def test_preview_with_gps_macro_with_map
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+
+    post :preview,
+         params: { project_id: 1, id: 'New_page', content: { text: '{{gps(49.60199, 11.59929, map=true)}}' } },
+         xhr: true
+
+    assert_response :success
+    assert_select '.gps-map', count: 1
+  end
+
+  def test_mail_with_gps_macro_with_map
+    issue = Issue.generate! description: "{{gps(map=true)\nParkplatz 49.60199, 11.59929\n}}"
+    html = Mailer.issue_add(users(:users_002), issue).html_part.body.to_s
+
+    assert_includes html, 'gps-points'
+    assert_not_includes html, 'gps-map'
+  end
+
+  def test_show_with_gps_macro_with_map_and_service
+    show_gps_macro '{{gps(49.60199, 11.59929, service=osm, map=true)}}', __method__
+
+    assert_select '.gps-map', count: 1
+    assert_select 'span.gps a', count: 1, text: 'OSM'
+  end
+
+  def test_show_with_gps_macro_with_map_and_unknown_service
+    show_gps_macro '{{gps(49.60199, 11.59929, service=nope, map=true)}}', __method__
+
+    assert_select 'div.flash.error', text: /unknown service used/
+  end
+
+  def test_show_with_gps_macro_without_any_offered_map
+    with_plugin_settings 'additionals', gps_map_layers: [] do
+      show_gps_macro '{{gps(49.60199, 11.59929, map=true)}}', __method__
+    end
+
+    assert_select '.gps-map', count: 0
+    assert_select 'span.gps', count: 1
+  end
+
+  def test_gps_macro_takes_only_parking_spaces_for_parking
+    points = Additionals::WikiMacros::GpsMacro.parse_points "Parkplatz 1, 1\nParking: 1, 1\nPark am See 1, 1\nPark 1, 1"
+
+    assert_equal [true, true, false, false], points.map(&:parking?)
   end
 
   def test_show_with_gps_macro_names_a_line_without_coordinates

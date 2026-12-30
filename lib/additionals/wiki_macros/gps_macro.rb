@@ -4,9 +4,9 @@ module Additionals
   module WikiMacros
     module GpsMacro
       Point = Data.define :name, :lat, :lon do
-        # Shown with the parking sign on the map
+        # Shown with the parking sign on the map. "Park" alone may be a park.
         def parking?
-          name.to_s.match?(/\Apark(platz|plätze|en|ing)?\b/i)
+          name.to_s.match?(/\Apark(platz|plätze|en|ing)\b/i)
         end
 
         def to_map
@@ -72,6 +72,14 @@ module Additionals
           links
         end
 
+        def filter_links(links, service)
+          return links if service.blank?
+
+          raise 'unknown service used' unless links.key? service.to_sym
+
+          links.slice service.to_sym
+        end
+
         def render_links(view, links, name: nil)
           parts = ["#{name.presence || 'GPS'}:"]
           links.each_value { |link| parts << view.link_to_external(link.first, link.second) }
@@ -104,11 +112,12 @@ module Additionals
                                gps_map_zoom_out_value: I18n.t(:text_zoom_out) }
         end
 
-        def render_points(view, points, height:, map_layer: nil, zoom: nil, layer: nil)
+        def render_points(view, points, height:, map_layer: nil, service: nil, zoom: nil, layer: nil)
           lines = points.map do |point|
-            view.tag.div render_links(view, links(point.lat, point.lon, zoom:, layer:), name: point.name)
+            point_links = filter_links links(point.lat, point.lon, zoom:, layer:), service
+            view.tag.div render_links(view, point_links, name: point.name)
           end
-          lines << render_map(view, points, height, map_layer) if height && map_supported?(view)
+          lines << render_map(view, points, height, map_layer) if height && map_supported?(view) && GpsMapSettings.layers.any?
           view.tag.div view.safe_join(lines), class: 'gps-points'
         end
       end
@@ -131,7 +140,7 @@ module Additionals
 
     or several points, one per line, the name is optional
 
-    {{gps([map=MAP, map_layer=MAP_LAYER, zoom=ZOOM, layer=LAYER])
+    {{gps([map=MAP, map_layer=MAP_LAYER, zoom=ZOOM, service=SERVICE, layer=LAYER])
     NAME LAT, LON
     NAME LAT, LON
     }}
@@ -140,11 +149,12 @@ module Additionals
 
       :param string lat: latitude of location
       :param string lon: longitude of location
-      :param int zoom: zoom level for osm (default 17) and bayern (default 12)
+      :param int zoom: zoom level of the links osm (default 17) and bayern (default 12), not of the map
       :param string service: show only this service: osm, gmap, route (hike, bayern if enabled)
       :param string layer: BayernAtlas background layer for bayern (default vt_standard)
       :param string name: with service: link text, without service: replaces the "GPS" prefix
-      :param string map: true or a height in pixels (default 300) shows the points on a map
+      :param string map: true or a height in pixels (default 300) shows the points on a map,
+        a point named Parking, Parkplatz or Parken gets a parking sign
       :param string map_layer: map to show first: osm, topo or bayern, if the settings offer it
 
     Examples:
@@ -178,7 +188,7 @@ module Additionals
           style = options.slice :zoom, :layer
 
           points = gps.parse_points text
-          next gps.render_points(self, points, height:, map_layer:, **style) if points.any?
+          next gps.render_points(self, points, height:, map_layer:, service: options[:service], **style) if points.any?
 
           lat = options[:lat].presence || args&.first
           lon = options[:lon].presence || args&.second
@@ -190,14 +200,12 @@ module Additionals
 
           if height
             points = gps.parse_points "#{options[:name]} #{lat}, #{lon}"
-            next gps.render_points(self, points, height:, map_layer:, **style)
+            next gps.render_points(self, points, height:, map_layer:, service: options[:service], **style)
           end
 
           links = gps.links(lat, lon, **style)
           if options[:service].present?
-            raise 'unknown service used' unless links.key? options[:service].to_sym
-
-            link = links[options[:service].to_sym]
+            link = gps.filter_links(links, options[:service]).values.first
             if options[:name].present?
               link_to_external options[:name], link.second
             else

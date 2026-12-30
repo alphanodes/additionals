@@ -32,6 +32,7 @@ class GpsMapController extends Controller {
   disconnect() {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    document.removeEventListener('click', this.onPageClick);
     this.map?.remove();
     this.map = null;
   }
@@ -62,16 +63,23 @@ class GpsMapController extends Controller {
 
     this.map.on('click', () => this.activate(true));
     this.map.on('mouseout', () => this.activate(false));
+    // A finger never leaves the map, it taps next to it
+    this.onPageClick = (event) => { if (!this.element.contains(event.target)) { this.activate(false); } };
+    document.addEventListener('click', this.onPageClick);
   }
 
   addLayers() {
-    // The switch of Leaflet takes the names for HTML
-    const layers = this.layersValue.map(({ name, url, ...options }) => [escapeHtml(name), L.tileLayer(url, options)]);
-    layers[0]?.[1].addTo(this.map);
-    const overlays = this.overlayValue.url ? { [escapeHtml(this.overlayValue.name)]: this.addOverlay() } : {};
-    if (layers.length > 1 || this.overlayValue.url) {
-      L.control.layers(Object.fromEntries(layers), overlays).addTo(this.map);
-    }
+    const layers = this.layersValue.map(({ name, url, ...options }) => ({ name, layer: L.tileLayer(url, options) }));
+    layers[0]?.layer.addTo(this.map);
+    const overlay = this.overlayValue.url ? this.addOverlay() : null;
+    if (layers.length < 2 && !overlay) { return; }
+
+    // Added one by one, as two maps may have the same name. The switch of
+    // Leaflet takes the names for HTML.
+    const control = L.control.layers();
+    layers.forEach(({ name, layer }) => control.addBaseLayer(layer, escapeHtml(name)));
+    if (overlay) { control.addOverlay(overlay, escapeHtml(this.overlayValue.name)); }
+    control.addTo(this.map);
   }
 
   // More places from a GeoJSON file, with the properties name, url and
@@ -114,12 +122,22 @@ class GpsMapController extends Controller {
     };
   }
 
+  // The full address of a link, null if it is none for the browser to open
+  linkAddress(url) {
+    try {
+      const { href, protocol } = new URL(url, window.location.href);
+      return ['http:', 'https:'].includes(protocol) ? href : null;
+    } catch {
+      return null;
+    }
+  }
+
   // An element, as Leaflet takes a string for HTML
   overlayLabel({ name, url }) {
-    const target = url ? URL.parse(url, window.location.href) : null;
-    const label = document.createElement(['http:', 'https:'].includes(target?.protocol) ? 'a' : 'span');
+    const address = url ? this.linkAddress(url) : null;
+    const label = document.createElement(address ? 'a' : 'span');
     label.textContent = name;
-    if (label.matches('a')) { label.href = target.href; }
+    if (address) { label.href = address; }
     return label;
   }
 
@@ -141,7 +159,7 @@ class GpsMapController extends Controller {
 
   activate(active) {
     this.map.scrollWheelZoom[active ? 'enable' : 'disable']();
-    if (active) { this.map.dragging.enable(); }
+    if (L.Browser.mobile) { this.map.dragging[active ? 'enable' : 'disable'](); }
   }
 }
 

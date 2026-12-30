@@ -9,6 +9,19 @@ class GpsMapSettingsTest < Additionals::TestCase
     assert_equal %w[OpenStreetMap OpenTopoMap], Additionals::GpsMapSettings.layers.pluck(:name)
   end
 
+  def test_map_of_bavaria_on_request
+    with_plugin_settings 'additionals', gps_map_layers: %w[osm bayern] do
+      assert_equal %w[OpenStreetMap BayernAtlas], Additionals::GpsMapSettings.layers.pluck(:name)
+    end
+  end
+
+  def test_requested_map_comes_first
+    with_plugin_settings 'additionals', gps_map_layers: %w[osm bayern], gps_map_server_name: 'Own', gps_map_server_url: SERVER_URL do
+      assert_equal %w[BayernAtlas Own OpenStreetMap], Additionals::GpsMapSettings.layers(first: 'bayern').pluck(:name)
+      assert_equal %w[Own OpenStreetMap BayernAtlas], Additionals::GpsMapSettings.layers(first: 'topo').pluck(:name)
+    end
+  end
+
   def test_own_server_comes_first_with_its_attribution_as_text
     with_plugin_settings 'additionals', gps_map_layers: %w[topo],
                                         gps_map_server_url: SERVER_URL,

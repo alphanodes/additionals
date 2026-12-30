@@ -58,7 +58,7 @@ class GpsMapController extends Controller {
     L.control.scale({ imperial: false }).addTo(this.map);
     this.addLayers();
     this.pointsValue.forEach(point => this.addPoint(point));
-    this.map.fitBounds(this.pointsValue.map(({ lat, lon }) => [lat, lon]), { padding: [45, 45], maxZoom: 15 });
+    this.map.fitBounds(this.pointsValue.map(({ lat, lon }) => [lat, lon]), { padding: [45, 45], maxZoom: 16 });
 
     this.map.on('click', () => this.activate(true));
     this.map.on('mouseout', () => this.activate(false));

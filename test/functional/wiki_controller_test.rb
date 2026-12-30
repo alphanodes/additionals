@@ -1410,6 +1410,22 @@ class WikiControllerTest < Additionals::ControllerTest
     assert_select '.gps-map[style=?]', '--gps-map-height: 300px', count: 1
   end
 
+  def test_show_with_gps_macro_with_map_layer
+    show_gps_macro '{{gps(49.60199, 11.59929, map=true, map_layer=topo)}}', __method__
+
+    assert_select '.gps-map' do |elements|
+      assert_equal %w[OpenTopoMap OpenStreetMap],
+                   JSON.parse(elements.first['data-gps-map-layers-value']).pluck('name')
+    end
+  end
+
+  def test_show_with_gps_macro_with_unknown_map_layer
+    show_gps_macro '{{gps(49.60199, 11.59929, map=true, map_layer=mars)}}', __method__
+
+    assert_select '.gps-map', count: 0
+    assert_select 'div.flash.error', text: /unknown map_layer used, available: osm, topo, bayern/
+  end
+
   def test_show_with_gps_macro_without_map_if_turned_off
     show_gps_macro '{{gps(49.60199, 11.59929, map=false)}}', __method__
 

@@ -14,17 +14,29 @@ module Additionals
       'topo' => { name: 'OpenTopoMap',
                   url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
                   maxZoom: 17,
-                  attribution: "#{OSM_ATTRIBUTION}, SRTM, &copy; <a href=\"https://opentopomap.org\">OpenTopoMap</a> (CC-BY-SA)" }
+                  attribution: "#{OSM_ATTRIBUTION}, SRTM, &copy; <a href=\"https://opentopomap.org\">OpenTopoMap</a> (CC-BY-SA)" },
+      # The standard map of BayernAtlas, which the link of the macro opens too.
+      # Empty outside of Bavaria.
+      'bayern' => { name: 'BayernAtlas',
+                    url: 'https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}',
+                    maxZoom: 19,
+                    attribution: '&copy; Datenquellen: <a href="https://geodatenonline.bayern.de">Bayerische Vermessungsverwaltung</a>, ' \
+                                 'GeoBasis-DE / BKG 2023 &ndash; Daten verändert' }
     }.freeze
+
+    DEFAULT_LAYERS = %w[osm topo].freeze
 
     class << self
       def bundled_layer_options
         BUNDLED_LAYERS.map { |key, layer| [layer[:name], key] }
       end
 
-      # An own map server comes first, it is there to be used
-      def layers
-        [own_layer, *BUNDLED_LAYERS.slice(*Additionals.setting(:gps_map_layers)).values].compact
+      # An own map server comes first, it is there to be used, unless a page
+      # asks for one of the offered maps. One no longer offered is ignored, so
+      # turning it off breaks no page.
+      def layers(first: nil)
+        bundled = BUNDLED_LAYERS.slice(*Additionals.setting(:gps_map_layers))
+        [bundled.delete(first), own_layer, *bundled.values].compact
       end
 
       # A GeoJSON file with more places, nil without one

@@ -6,12 +6,12 @@ module SettingsTiles
     label :label_gps_maps
     topic :integrations
     icon 'map', plugin: 'additionals'
-    search_terms 'OpenStreetMap', 'OpenTopoMap', 'Leaflet', 'GeoJSON', 'GPS'
+    search_terms 'OpenStreetMap', 'OpenTopoMap', 'BayernAtlas', 'Leaflet', 'GeoJSON', 'GPS'
 
     setting :gps_map_layers,
             type: :list,
             values: ->(_schema) { Additionals::GpsMapSettings.bundled_layer_options },
-            default: Additionals::GpsMapSettings::BUNDLED_LAYERS.keys
+            default: Additionals::GpsMapSettings::DEFAULT_LAYERS
     setting :gps_map_server_name, type: :string
     setting :gps_map_server_url,
             type: :string,

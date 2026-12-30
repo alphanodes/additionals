@@ -43,6 +43,14 @@ module Additionals
           DEFAULT_MAP_HEIGHT if RedminePluginKit.true? value
         end
 
+        # The key of the map to show first, nil for the usual one
+        def map_layer(value)
+          return if value.blank?
+
+          keys = GpsMapSettings::BUNDLED_LAYERS.keys
+          keys.include?(value) ? value : raise("unknown map_layer used, available: #{keys.join ', '}")
+        end
+
         def links(lat, lon, zoom: nil, layer: nil)
           osm_zoom = zoom.presence || 17
           links = {}
@@ -78,29 +86,29 @@ module Additionals
 
         # The script comes with the map, so pages without one do not load it. It is
         # a module, which the browser runs once, however many maps a page has.
-        def render_map(view, points, height)
+        def render_map(view, points, height, map_layer)
           view.safe_join [view.javascript_include_tag('controllers/gps_map_controller', plugin: 'additionals', type: 'module'),
-                          map_tag(view, points, height)]
+                          map_tag(view, points, height, map_layer)]
         end
 
-        def map_tag(view, points, height)
+        def map_tag(view, points, height, map_layer)
           view.tag.div class: 'gps-map',
                        role: 'group',
                        aria: { label: points.filter_map(&:name).to_comma_list.presence || 'GPS' },
                        style: "--gps-map-height: #{height}px",
                        data: { controller: 'gps-map',
                                gps_map_points_value: points.map(&:to_map),
-                               gps_map_layers_value: GpsMapSettings.layers,
+                               gps_map_layers_value: GpsMapSettings.layers(first: map_layer),
                                gps_map_overlay_value: GpsMapSettings.overlay || {},
                                gps_map_zoom_in_value: I18n.t(:text_zoom_in),
                                gps_map_zoom_out_value: I18n.t(:text_zoom_out) }
         end
 
-        def render_points(view, points, height:, zoom: nil, layer: nil)
+        def render_points(view, points, height:, map_layer: nil, zoom: nil, layer: nil)
           lines = points.map do |point|
             view.tag.div render_links(view, links(point.lat, point.lon, zoom:, layer:), name: point.name)
           end
-          lines << render_map(view, points, height) if height && map_supported?(view)
+          lines << render_map(view, points, height, map_layer) if height && map_supported?(view)
           view.tag.div view.safe_join(lines), class: 'gps-points'
         end
       end
@@ -115,15 +123,15 @@ module Additionals
 
     Syntax:
 
-    {{gps(LAT, LON [, zoom=ZOOM, service=SERVICE, layer=LAYER, name=NAME, map=MAP])}}
+    {{gps(LAT, LON [, zoom=ZOOM, service=SERVICE, layer=LAYER, name=NAME, map=MAP, map_layer=MAP_LAYER])}}
 
     or
 
-    {{gps(lat=LAT, lon=LON [, zoom=ZOOM, service=SERVICE, layer=LAYER, name=NAME, map=MAP])}}
+    {{gps(lat=LAT, lon=LON [, zoom=ZOOM, service=SERVICE, layer=LAYER, name=NAME, map=MAP, map_layer=MAP_LAYER])}}
 
     or several points, one per line, the name is optional
 
-    {{gps([map=MAP, zoom=ZOOM, layer=LAYER])
+    {{gps([map=MAP, map_layer=MAP_LAYER, zoom=ZOOM, layer=LAYER])
     NAME LAT, LON
     NAME LAT, LON
     }}
@@ -137,6 +145,7 @@ module Additionals
       :param string layer: BayernAtlas background layer for bayern (default vt_standard)
       :param string name: with service: link text, without service: replaces the "GPS" prefix
       :param string map: true or a height in pixels (default 300) shows the points on a map
+      :param string map_layer: map to show first: osm, topo or bayern, if the settings offer it
 
     Examples:
 
@@ -146,7 +155,7 @@ module Additionals
       {{gps(lat=49.56083, lon=11.56018, service=gmap, name=Office)}}
       {{gps(49.56083, 11.56018, name=Office, map=true)}}
 
-      {{gps(map=400)
+      {{gps(map=400, map_layer=topo)
       Parking 49.60199, 11.59929
       Office 49.597133, 11.601983
       }}
@@ -160,25 +169,28 @@ module Additionals
                                                 :name,
                                                 :layer,
                                                 :zoom,
-                                                :map)
+                                                :map,
+                                                :map_layer)
 
           gps = Additionals::WikiMacros::GpsMacro
           height = gps.map_height options[:map]
+          map_layer = gps.map_layer options[:map_layer]
           style = options.slice :zoom, :layer
 
           points = gps.parse_points text
-          next gps.render_points(self, points, height:, **style) if points.any?
+          next gps.render_points(self, points, height:, map_layer:, **style) if points.any?
 
           lat = options[:lat].presence || args&.first
           lon = options[:lon].presence || args&.second
 
           if lat.blank? || lon.blank?
-            raise 'The correct usage is {{gps(lat=LAT, lon=LON [, service=SERVICE, name=NAME, zoom=ZOOM, layer=LAYER, map=MAP])}}'
+            raise 'The correct usage is {{gps(lat=LAT, lon=LON [, service=SERVICE, name=NAME, zoom=ZOOM, layer=LAYER, ' \
+                  'map=MAP, map_layer=MAP_LAYER])}}'
           end
 
           if height
             points = gps.parse_points "#{options[:name]} #{lat}, #{lon}"
-            next gps.render_points(self, points, height:, **style)
+            next gps.render_points(self, points, height:, map_layer:, **style)
           end
 
           links = gps.links(lat, lon, **style)

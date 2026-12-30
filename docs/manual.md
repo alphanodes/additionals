@@ -130,7 +130,7 @@ Tile in the topic _Integrations_.
 
 Tile in the topic _Integrations_, for the maps of the `gps` macro.
 
-* **Offered maps**: OpenStreetMap and OpenTopoMap. The first map is shown, readers switch between them on the map. Their browsers load the maps from the servers of these providers.
+* **Offered maps**: OpenStreetMap, OpenTopoMap and the standard map of BayernAtlas (off by default, empty outside of Bavaria). The first map is shown, or the one a page asks for (`map_layer=topo`, `osm` or `bayern`), readers switch between them on the map. Their browsers load the maps from the servers of these providers.
 * **Own map server**: shown first, e.g. to load no maps from other servers. The address needs the placeholders `{z}`, `{x}` and `{y}`.
 * **Additional layer**: a GeoJSON file with more places, e.g. all offices, on the same server or one that allows the access (CORS). A place can have the properties `name`, `url` and `marker-color`; the name shows up on hover, a click offers the link.
 

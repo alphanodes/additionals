@@ -1,0 +1,25 @@
+fieldset.settings
+  legend = l :label_gps_map_layers
+  p
+    = label_tag nil, l(:label_gps_map_layers)
+    = hidden_field_tag 'settings[gps_map_layers][]', '', id: nil
+    - Additionals::GpsMapSettings.bundled_layer_options.each do |name, key|
+      label.block
+        = check_box_tag 'settings[gps_map_layers][]', key, @settings[:gps_map_layers].to_a.include?(key), id: nil
+        = name
+    em.info = l :info_gps_map_layers
+
+fieldset.settings
+  legend = l :label_gps_map_server
+  p = additionals_settings_textfield :gps_map_server_name, size: 40
+  p
+    = additionals_settings_textfield :gps_map_server_url, size: 60, placeholder: 'https://tiles.example.com/{z}/{x}/{y}.png'
+    em.info = l :info_gps_map_server
+  p = additionals_settings_textfield :gps_map_server_attribution, size: 60
+
+fieldset.settings
+  legend = l :label_gps_map_overlay
+  p = additionals_settings_textfield :gps_map_overlay_name, size: 40
+  p
+    = additionals_settings_textfield :gps_map_overlay_url, size: 60, placeholder: '/maps/places.geojson'
+    em.info = l :info_gps_map_overlay

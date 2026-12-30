@@ -1,4 +1,5 @@
 # stylelint ignore file
 assets/stylesheets/*.min.css
+assets/stylesheets/leaflet.css
 assets/stylesheets/tom-select.css
 assets/stylesheets/*.css.map

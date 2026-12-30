@@ -1022,6 +1022,14 @@ table.entity-list td.block_column pre {
   .gototop { display: none; }
 }
 
+/* Map of the gps macro, reserves its place until Leaflet is loaded. The own
+   stacking context keeps the controls of the map below menus and dialogs. */
+.gps-map {
+  isolation: isolate;
+  block-size: var(--gps-map-height);
+  margin-block: 0.5em;
+}
+
 /* Variable cheat-sheet of a form: the list stays hidden until the user asks
    for it through the "show variables" link. Handler in additionals.js. */
 .available-variables.toggle-variables {

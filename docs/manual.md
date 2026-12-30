@@ -56,7 +56,7 @@ Tile in the topic _Wiki_.
 | `gist` | Embed a GitHub gist |
 | `gmap` | Embed a Google map (needs an API key, see [Google Maps](#google-maps)) |
 | `google_docs` | Embed a Google document |
-| `gps` | Show GPS coordinates with links to OpenStreetMap and Google Maps |
+| `gps` | Show GPS coordinates with links to OpenStreetMap and Google Maps, also several named points at once, with a map on request |
 | `group_users` | List the users of a group |
 | `iframe` | Embed a web page |
 | `last_updated_at` | Show when the wiki page was last updated |
@@ -125,6 +125,14 @@ Administrators are not bound to these rules.
 Tile in the topic _Integrations_.
 
 * **Google Maps Embed API Key**: required for the `gmap` macro.
+
+## Maps
+
+Tile in the topic _Integrations_, for the maps of the `gps` macro.
+
+* **Offered maps**: OpenStreetMap and OpenTopoMap. The first map is shown, readers switch between them on the map. Their browsers load the maps from the servers of these providers.
+* **Own map server**: shown first, e.g. to load no maps from other servers. The address needs the placeholders `{z}`, `{x}` and `{y}`.
+* **Additional layer**: a GeoJSON file with more places, e.g. all offices, on the same server or one that allows the access (CORS). A place can have the properties `name`, `url` and `marker-color`; the name shows up on hover, a click offers the link.
 
 ## Help menu
 

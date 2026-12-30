@@ -1,0 +1,26 @@
+/* Markers of the map of the gps macro. Loaded with Leaflet, which places them
+   with position: absolute, so no position may be set here. */
+.gps-map-point {
+  box-sizing: border-box;
+  border: 3px solid var(--oc-white);
+  border-radius: 50%;
+  background-color: var(--oc-red-8);
+  box-shadow: 0 0 3px rgb(0 0 0 / 60%);
+}
+
+.gps-map-parking {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--oc-white);
+  border-radius: 4px;
+  background-color: var(--oc-blue-8);
+  box-shadow: 0 0 3px rgb(0 0 0 / 60%);
+  color: var(--oc-white);
+  font-weight: bold;
+}
+
+.leaflet-tooltip.gps-map-label {
+  padding: 1px 6px;
+  font-weight: bold;
+}

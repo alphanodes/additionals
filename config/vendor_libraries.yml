@@ -53,6 +53,29 @@ chartjs_treemap:
   - source: dist/chartjs-chart-treemap.min.js.map
     target: assets/javascripts/vendor/chartjs-chart-treemap.min.js.map
     sha256: 77abf53ba5091b93ba929263b631ab8e69f6e11b5ac8067941e1ecad868d310b
+leaflet:
+  package: leaflet
+  version: 1.9.4
+  title: Leaflet
+  files:
+  - source: dist/leaflet.js
+    target: assets/javascripts/vendor/leaflet.js
+    sha256: db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a
+  - source: dist/leaflet.js.map
+    target: assets/javascripts/vendor/leaflet.js.map
+    sha256: 600a10dc5cd110de0699510d322afcbe01c7ca90b4c5f48adc20314c70aac753
+  - source: dist/leaflet.css
+    target: assets/stylesheets/leaflet.css
+    sha256: a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6
+  - source: dist/images/layers.png
+    target: assets/stylesheets/images/layers.png
+    sha256: 1dbbe9d028e292f36fcba8f8b3a28d5e8932754fc2215b9ac69e4cdecf5107c6
+  - source: dist/images/layers-2x.png
+    target: assets/stylesheets/images/layers-2x.png
+    sha256: 066daca850d8ffbef007af00b06eac0015728dee279c51f3cb6c716df7c42edf
+  - source: dist/images/marker-icon.png
+    target: assets/stylesheets/images/marker-icon.png
+    sha256: 574c3a5cca85f4114085b6841596d62f00d7c892c7b03f28cbfa301deb1dc437
 mermaid:
   package: mermaid
   version: 12.4.1

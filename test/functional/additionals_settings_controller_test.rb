@@ -244,6 +244,17 @@ class AdditionalsSettingsControllerTest < Additionals::ControllerTest
     assert_select 'h2', text: 'Google Maps'
   end
 
+  def test_save_gps_maps_rejects_an_address_without_placeholders
+    patch :update,
+          params: { plugin_id: 'additionals',
+                    id: 'gps_maps',
+                    settings: { gps_map_layers: ['', 'topo'], gps_map_server_url: 'https://tiles.example.com/map.png' } }
+
+    assert_response :unprocessable_content
+    assert_select '#errorExplanation li', text: "#{I18n.t :label_gps_map_server_url} is invalid"
+    assert_equal %w[osm topo], Additionals.setting(:gps_map_layers)
+  end
+
   def test_tiles_of_additionals_declare_their_fields
     assert_settings_tiles_declare_their_fields 'additionals'
   end

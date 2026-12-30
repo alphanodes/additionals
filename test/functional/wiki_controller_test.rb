@@ -1378,7 +1378,84 @@ class WikiControllerTest < Additionals::ControllerTest
     assert_select '#content div.flash.error', text: /The correct usage is \{\{gps\(/
   end
 
+  def test_show_with_gps_macro_with_several_points
+    show_gps_macro "{{gps\nParking 49.60199, 11.59929\nMain <b>wall</b>: 49.597133, 11.601983\n}}", __method__
+
+    assert_select '.gps-points span.gps', count: 2
+    assert_select '.gps-points span.gps', text: /\AParking: OSM/
+    assert_select '.gps-points span.gps', text: %r{\AMain <b>wall</b>: OSM}
+    assert_select '.gps-points a[href=?]', 'https://www.google.com/maps/dir/?api=1&destination=49.60199,11.59929'
+    assert_select '.gps-map', count: 0
+  end
+
+  def test_show_with_gps_macro_with_map
+    show_gps_macro "{{gps(map=400)\nParkplatz 49.60199, 11.59929\n-33.5, 151\n}}", __method__
+
+    assert_select '.gps-points span.gps', count: 2
+    assert_select 'script[type=module][src*=?]', 'gps_map_controller', count: 1
+    assert_select '.gps-map[data-controller="gps-map"]', count: 1 do |elements|
+      assert_equal '--gps-map-height: 400px', elements.first['style']
+      assert_equal [{ 'name' => 'Parkplatz', 'lat' => 49.60199, 'lon' => 11.59929, 'parking' => true },
+                    { 'name' => '', 'lat' => -33.5, 'lon' => 151.0, 'parking' => false }],
+                   JSON.parse(elements.first['data-gps-map-points-value'])
+      assert_equal %w[OpenStreetMap OpenTopoMap],
+                   JSON.parse(elements.first['data-gps-map-layers-value']).pluck('name')
+    end
+  end
+
+  def test_show_with_gps_macro_with_map_of_a_single_point
+    show_gps_macro '{{gps(49.60199, 11.59929, name=Office, map=true)}}', __method__
+
+    assert_select '.gps-points span.gps', text: /\AOffice: OSM/, count: 1
+    assert_select '.gps-map[style=?]', '--gps-map-height: 300px', count: 1
+  end
+
+  def test_show_with_gps_macro_without_map_if_turned_off
+    show_gps_macro '{{gps(49.60199, 11.59929, map=false)}}', __method__
+
+    assert_select 'span.gps', count: 1
+    assert_select '.gps-map', count: 0
+    assert_select 'script[src*=?]', 'gps_map_controller', count: 0
+  end
+
+  def test_show_with_gps_macro_with_several_points_and_bavaria
+    Redmine::Configuration.with 'gps_macro_with_bavaria_only' => true do
+      show_gps_macro "{{gps(map=true)\nParkplatz 49.60199, 11.59929\nFels 49.597133, 11.601983\n}}", __method__
+    end
+
+    assert_select '.gps-points span.gps', text: 'Parkplatz: OSM Gmap Bayern Wandern Route', count: 1
+    assert_select '.gps-points span.gps', text: 'Fels: OSM Gmap Bayern Wandern Route', count: 1
+  end
+
+  def test_pdf_with_gps_macro_with_map
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+    page = WikiPage.generate! content: "{{gps(map=true)\nParkplatz 49.60199, 11.59929\n}}",
+                              title: __method__.to_s
+
+    get :show,
+        params: { project_id: 1, id: page.title, format: 'pdf' }
+
+    assert_response :success
+    assert_equal 'application/pdf', @response.media_type
+  end
+
+  def test_show_with_gps_macro_names_a_line_without_coordinates
+    show_gps_macro "{{gps\nParking 49.60199, 11.59929\nMain wall 149.5, 11.6\n}}", __method__
+
+    assert_select '#content div.flash.error', text: /"Main wall 149.5, 11.6" is not a point/
+    assert_select '.gps-points', count: 0
+  end
+
   private
+
+  def show_gps_macro(text, name)
+    @request.session[:user_id] = WIKI_MACRO_USER_ID
+    page = WikiPage.generate! content: text, title: name.to_s
+    get :show,
+        params: { project_id: 1, id: page.title }
+
+    assert_response :success
+  end
 
   def core_macro_button?
     defined?(Redmine::WikiToolbar) && Redmine::WikiToolbar.respond_to?(:macros)

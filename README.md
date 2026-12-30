@@ -85,6 +85,7 @@ Uninstall all plugins that depend on `additionals` first.
 | [Chart.js chart matrix](https://github.com/kurkle/chartjs-chart-matrix) | 3.1.1 |
 | [Chart.js chart sankey](https://github.com/kurkle/chartjs-chart-sankey) | 0.25.2 |
 | [Chart.js chart treemap](https://github.com/kurkle/chartjs-chart-treemap) | 5.0.3 |
+| [Leaflet](https://github.com/Leaflet/Leaflet) | 1.9.4 |
 | [mermaid](https://github.com/mermaid-js/mermaid) | 12.4.1 |
 | [Sortable](https://github.com/SortableJS/Sortable) | 1.15.7 |
 | [Tom Select](https://github.com/orchidjs/tom-select) | 2.7.0 |

@@ -208,8 +208,10 @@ describe('GpsMapController', () => {
     await ctx.connect();
     resized();
     const names = () => {
-      ctx.map.eachLayer((layer) => { if (layer.getPopup?.()) { layer.openPopup(); } });
-      return Array.from(ctx.element.querySelectorAll('.leaflet-popup-content strong'), name => name.textContent);
+      // Only the open one: a closed popup stays on the page while it fades out
+      let popup;
+      ctx.map.eachLayer((layer) => { if (layer.getPopup?.()) { popup = layer.openPopup().getPopup(); } });
+      return Array.from(popup.getElement().querySelectorAll('strong'), name => name.textContent);
     };
 
     expect(ctx.element.querySelectorAll('path.leaflet-interactive')).toHaveLength(2);

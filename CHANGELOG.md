@@ -24,6 +24,7 @@
 - Security: dashboards of a type restricted to some users (e.g. administrators) can only be created by them
 - Chart.js 4.6.4, Chart.js matrix 3.1.1, Chart.js sankey 0.25.2, Chart.js treemap 5.0.3
 - The `gps` macro takes several named points as a block, one per line, and shows them on a map with `map=true` (Leaflet 1.9.4); the offered maps, an own map server and a layer with more places are settings
+- Plugins can show places on a map with `Additionals::GpsMap`, in groups that can be turned on and off and with the last view remembered in the browser
 - dhtmlxGantt is no longer included
 - Assignee selection of an issue offers only members who may see the issues of its tracker again, as Redmine does; workflows no longer decide who is offered
 - With Redmine 7.0, issues are scheduled around the holidays for everybody of a plugin that manages holidays, as with Redmine 7.1 around its non-working dates
@@ -32,6 +33,7 @@
 - Copy buttons can load their text on click (`clipboard_copy_button url:`), for values that must not be part of the page
 - Controllers check the permission of an export with `additionals_export_requested?`, which takes the Accept header as Rails does for an address without extension
 - The administration entry of the top menu is marked as selected on the start page of the administration
+- Fix libraries loaded on demand by several elements of a page at once, of which some started before the library was there
 - Fix the members macro in feeds, which failed for want of a partial in the format of the feed
 - Fix variables of plugins that did not get their type: in `config/configuration.yml`, `0` or `"false"` turned a switch on; numbers as environment variable failed, like `API_LIMIT`
 

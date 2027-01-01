@@ -36,6 +36,8 @@ describe('GpsMapController', () => {
         { name: 'Parking', lat: 49.60199, lon: 11.59929, parking: true },
         { name: '<b>Wall</b>', lat: 49.597133, lon: 11.601983, parking: false },
       ] },
+      placesValue: { value: [], writable: true },
+      groupsValue: { value: [], writable: true },
       layersValue: { value: [
         { name: '<b>One</b>', url: 'https://one.example/{z}/{x}/{y}.png', maxZoom: 19 },
         { name: 'Two', url: 'https://two.example/{z}/{x}/{y}.png', maxZoom: 17 },
@@ -43,10 +45,15 @@ describe('GpsMapController', () => {
       overlayValue: { value: {}, writable: true },
       zoomInValue: { value: 'Larger' },
       zoomOutValue: { value: 'Smaller' },
+      rememberValue: { value: '', writable: true },
+      showAllValue: { value: 'Show all' },
     });
   });
 
-  afterEach(() => { ctx.disconnect(); });
+  afterEach(() => {
+    ctx.disconnect();
+    localStorage.clear();
+  });
 
   it('draws the map once it is shown', async () => {
     await ctx.connect();
@@ -159,6 +166,440 @@ describe('GpsMapController', () => {
     expect(link.href).toBe(`${window.location.origin}/wiki/Near`);
     expect(ctx.overlayLabel(features[1].properties).tagName).toBe('SPAN');
     expect(ctx.overlayLabel({ name: 'Broken', url: 'http://' }).tagName).toBe('SPAN');
+  });
+
+  it('shows places in a layer for each group, one of several groups until the last is off', async () => {
+    ctx.pointsValue.length = 0;
+    ctx.groupsValue = [{ name: '<b>Cafe</b>', color: '#2f6b4f' }, { name: 'Restaurant', color: 'red;x' }];
+    ctx.placesValue = [
+      { name: '<i>Both</i>', lat: 49.6, lon: 11.6, url: '/contacts/1', details: ['<u>Street</u> 1'], groups: [0, 1] },
+      { name: 'Cafe only', lat: 49.7, lon: 11.7, url: 'javascript:alert(1)', details: [], groups: [0] },
+    ];
+    width = 800;
+    await ctx.connect();
+    resized();
+    const markers = () => Array.from(ctx.element.querySelectorAll('path.leaflet-interactive'), path => path.getAttribute('fill'));
+    const labels = ctx.element.querySelectorAll('.leaflet-control-layers-overlays label');
+
+    expect(markers()).toEqual(['#2f6b4f', '#2f6b4f', '#e03131']);
+    expect(ctx.map.getBounds().contains([49.7, 11.7])).toBe(true);
+    expect(Array.from(labels, label => label.textContent.trim())).toEqual(['<b>Cafe</b>', 'Restaurant']);
+
+    labels[0].querySelector('input').click();
+
+    expect(markers()).toEqual(['#e03131']);
+
+    ctx.map.eachLayer((layer) => { if (layer.getPopup?.()) { layer.openPopup(); } });
+    const popup = ctx.element.querySelector('.leaflet-popup-content');
+
+    expect(popup.querySelector('a').href).toBe(`${window.location.origin}/contacts/1`);
+    expect(popup.textContent).toBe('<i>Both</i><u>Street</u> 1');
+  });
+
+  it('shows places at the same spot with one marker, which tells about those turned on', async () => {
+    ctx.pointsValue.length = 0;
+    ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }, { name: 'Friend', color: '#1971c2' }];
+    ctx.placesValue = [
+      { name: 'One', lat: 49.6, lon: 11.6, groups: [0] },
+      { name: 'Two', lat: 49.6, lon: 11.6, groups: [0] },
+      { name: 'Three', lat: 49.6, lon: 11.6, groups: [1] },
+    ];
+    width = 800;
+    await ctx.connect();
+    resized();
+    const names = () => {
+      ctx.map.eachLayer((layer) => { if (layer.getPopup?.()) { layer.openPopup(); } });
+      return Array.from(ctx.element.querySelectorAll('.leaflet-popup-content strong'), name => name.textContent);
+    };
+
+    expect(ctx.element.querySelectorAll('path.leaflet-interactive')).toHaveLength(2);
+    expect(names()).toEqual(['One', 'Two', 'Three']);
+
+    ctx.map.closePopup();
+    ctx.element.querySelectorAll('.leaflet-control-layers-overlays input')[1].click();
+
+    expect(ctx.element.querySelectorAll('path.leaflet-interactive')).toHaveLength(1);
+    expect(names()).toEqual(['One', 'Two']);
+  });
+
+  it.each([[800, true], [400, false]])('on a map of %i px the switch of the groups is open: %s', async (size, open) => {
+    ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }];
+    ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6, groups: [0] }];
+    width = size;
+    await ctx.connect();
+    resized();
+
+    expect(ctx.element.querySelectorAll('.leaflet-control-layers-expanded')).toHaveLength(open ? 1 : 0);
+  });
+
+  it('closes an open popup once a layer is turned off', async () => {
+    ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }, { name: 'Friend', color: '#1971c2' }];
+    ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6, groups: [0] }, { name: 'Two', lat: 49.6, lon: 11.6, groups: [1] }];
+    width = 800;
+    await ctx.connect();
+    resized();
+    const close = vi.spyOn(ctx.map, 'closePopup');
+    ctx.element.querySelectorAll('.leaflet-control-layers-overlays input')[1].click();
+
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('opens a place with the keyboard and names it', async () => {
+    ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6 }, { name: 'Two', lat: 49.6, lon: 11.6 }];
+    width = 800;
+    await ctx.connect();
+    resized();
+    const path = ctx.element.querySelector('path.leaflet-interactive');
+    path.dispatchEvent(new Event('focus'));
+
+    expect(path.getAttribute('tabindex')).toBe('0');
+    expect(path.getAttribute('aria-label')).toBe('One, Two');
+
+    path.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+
+    expect(ctx.element.querySelector('.leaflet-popup')).toBeNull();
+
+    path.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    expect(ctx.element.querySelector('.leaflet-popup-content').textContent).toBe('OneTwo');
+  });
+
+  it('shows further links of a place, only safe ones', () => {
+    const links = [{ name: '<b>Route</b>', url: 'https://maps.example/?q=1' }, { name: 'Script', url: 'javascript:alert(1)' }];
+    const popup = ctx.placeDetails({ name: 'One', details: [], links });
+    const link = popup.querySelector('a');
+
+    expect(popup.querySelectorAll('a')).toHaveLength(1);
+    expect([link.textContent, link.href, link.target, link.rel]).toEqual(['<b>Route</b>', 'https://maps.example/?q=1', '_blank', 'noopener']);
+  });
+
+  it('limits the names of a tooltip', () => {
+    const places = Array.from({ length: 12 }, (_, index) => ({ name: `<b>${index}</b>` }));
+    const lines = Array.from(ctx.placeNames(places).children, line => line.textContent);
+
+    expect(lines).toHaveLength(11);
+    expect([lines[0], lines[10]]).toEqual(['<b>0</b>', '+ 2']);
+  });
+
+  it('draws a map without any place', async () => {
+    ctx.pointsValue.length = 0;
+    width = 800;
+    await ctx.connect();
+    resized();
+
+    expect(ctx.map.getZoom()).toBe(1);
+  });
+
+  it('loads the additional layer again after a failure', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 503, statusText: 'down' }));
+    ctx.placesValue = [{ name: 'Office', lat: 49.6, lon: 11.6 }];
+    ctx.overlayValue = { name: 'More', url: '/places.geojson' };
+    width = 800;
+    await ctx.connect();
+    resized();
+    const box = ctx.element.querySelector('.leaflet-control-layers-overlays input');
+    box.click();
+    await vi.waitFor(() => expect(logged).toHaveBeenCalledTimes(1));
+    box.click();
+    box.click();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    await vi.waitFor(() => expect(logged).toHaveBeenCalledTimes(2));
+    logged.mockRestore();
+  });
+
+  it('shows places without groups and loads the additional layer only on demand', async () => {
+    globalThis.fetch = vi.fn(() => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve({ type: 'FeatureCollection', features: [] }),
+    }));
+    ctx.placesValue = [{ name: 'Office', lat: 49.6, lon: 11.6 }];
+    ctx.overlayValue = { name: 'More', url: '/places.geojson' };
+    width = 800;
+    await ctx.connect();
+    resized();
+
+    expect(ctx.element.querySelectorAll('path.leaflet-interactive')).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
+
+    ctx.element.querySelector('.leaflet-control-layers-overlays input').click();
+
+    expect(fetch).toHaveBeenCalledWith('/places.geojson');
+  });
+
+  it('tells about a library that cannot be loaded and draws nothing', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    AdditionalsHelpers.loadLibrary = vi.fn(() => Promise.reject(new Error('offline')));
+    await ctx.connect();
+
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(ctx.resizeObserver).toBeUndefined();
+
+    logged.mockRestore();
+  });
+
+  it('observes its size once, until it is removed', async () => {
+    const observe = vi.spyOn(globalThis.ResizeObserver.prototype, 'observe');
+    const stop = vi.spyOn(globalThis.ResizeObserver.prototype, 'disconnect');
+    await Promise.all([ctx.connect(), ctx.connect()]);
+
+    expect(observe).toHaveBeenCalledTimes(1);
+
+    ctx.disconnect();
+
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the part of the map shown first', () => {
+    const fitted = async () => {
+      width = 800;
+      const fit = vi.spyOn(L.Map.prototype, 'fitBounds');
+      try {
+        await ctx.connect();
+        resized();
+        return fit.mock.calls[0];
+      } finally {
+        fit.mockRestore();
+      }
+    };
+
+    it('has all points and places, with room for the labels of points', async () => {
+      ctx.placesValue = [{ name: 'Far', lat: 50.5, lon: 12.5 }];
+      const [positions, { padding }] = await fitted();
+
+      expect(positions).toEqual([[49.60199, 11.59929], [49.597133, 11.601983], [50.5, 12.5]]);
+      expect(padding).toEqual([45, 45]);
+      expect(ctx.map.getBounds().contains([50.5, 12.5])).toBe(true);
+    });
+
+    it('has less space around places, which have no labels', async () => {
+      ctx.pointsValue.length = 0;
+      ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6 }, { name: 'Two', lat: 49.7, lon: 11.7 }];
+      const [, { padding }] = await fitted();
+
+      expect(padding).toEqual([20, 20]);
+    });
+
+    it('shows the surroundings of a single place', async () => {
+      ctx.pointsValue.length = 0;
+      ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6 }];
+      await fitted();
+
+      expect(ctx.map.getZoom()).toBe(16);
+    });
+  });
+
+  describe('with places of several groups at the same spot', () => {
+    const markers = () => {
+      const found = [];
+      ctx.map.eachLayer((layer) => { if (layer instanceof L.CircleMarker) { found.push(layer); } });
+      return found;
+    };
+    const turnOff = index => ctx.element.querySelectorAll('.leaflet-control-layers-overlays input')[index].click();
+
+    beforeEach(async () => {
+      ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }, { name: 'Friend', color: '#1971c2' }];
+      ctx.placesValue = [
+        { name: 'One', lat: 49.6, lon: 11.6, groups: [0] },
+        { name: 'Two', lat: 49.6, lon: 11.6, groups: [1] },
+        { name: 'Alone', lat: 49.7, lon: 11.7, groups: [0] },
+      ];
+      width = 800;
+      await ctx.connect();
+      resized();
+    });
+
+    it('has a larger marker there', () => {
+      expect(markers().map(marker => marker.getRadius())).toEqual([11, 11, 8]);
+    });
+
+    it('names only those turned on, in the tooltip and for screen readers', () => {
+      const names = () => {
+        const [marker] = markers();
+        marker.openTooltip();
+        const tooltip = Array.from(marker.getTooltip().getElement().firstChild.children, line => line.textContent);
+        marker.closeTooltip();
+        marker.getElement().dispatchEvent(new Event('focus'));
+        return [tooltip, marker.getElement().getAttribute('aria-label')];
+      };
+
+      expect(names()).toEqual([['One', 'Two'], 'One, Two']);
+
+      turnOff(1);
+
+      expect(names()).toEqual([['One'], 'One']);
+    });
+  });
+
+  it('opens a place with the space bar, which does not scroll the page', async () => {
+    ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6 }];
+    width = 800;
+    await ctx.connect();
+    resized();
+    const path = ctx.element.querySelector('path.leaflet-interactive');
+    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    path.dispatchEvent(event);
+
+    expect(path.getAttribute('role')).toBe('button');
+    expect(event.defaultPrevented).toBe(true);
+    expect(ctx.element.querySelector('.leaflet-popup-content').textContent).toBe('One');
+  });
+
+  it('shows a place of an unknown group in the color of places', async () => {
+    ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }];
+    ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6, groups: [7] }];
+    width = 800;
+    await ctx.connect();
+    resized();
+
+    expect(ctx.element.querySelector('path.leaflet-interactive').getAttribute('fill')).toBe('#e03131');
+  });
+
+  it('shows the color of a group in the switch of the layers', async () => {
+    ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }];
+    ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6, groups: [0] }];
+    width = 800;
+    await ctx.connect();
+    resized();
+
+    expect(ctx.element.querySelectorAll('.leaflet-control-layers-overlays .gps-map-swatch')).toHaveLength(1);
+  });
+
+  it('takes only a color for the places of the additional layer', () => {
+    expect(ctx.overlayStyle({ 'marker-color': '#2f6b4f' }).fillColor).toBe('#2f6b4f');
+    expect(ctx.overlayStyle({ 'marker-color': 'url(#x)' }).fillColor).toBe('#495057');
+    expect(ctx.overlayStyle(null).fillColor).toBe('#495057');
+  });
+
+  it('keeps the switch closed without groups and on a touch screen', async () => {
+    const open = () => ctx.element.querySelectorAll('.leaflet-control-layers-expanded').length;
+    width = 800;
+    await ctx.connect();
+    resized();
+
+    expect(open()).toBe(0);
+
+    ctx.disconnect();
+    ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }];
+    const { mobile } = L.Browser;
+    L.Browser.mobile = true;
+    try {
+      await ctx.connect();
+      resized();
+
+      expect(open()).toBe(0);
+    } finally {
+      L.Browser.mobile = mobile;
+    }
+  });
+
+  describe('with a remembered view', () => {
+    const show = async () => {
+      await ctx.connect();
+      resized();
+    };
+    const again = async () => {
+      ctx.disconnect();
+      await show();
+    };
+    const view = () => [ctx.map.getCenter().lat.toFixed(2), ctx.map.getCenter().lng.toFixed(2), ctx.map.getZoom()];
+
+    beforeEach(() => {
+      width = 800;
+      ctx.rememberValue = 'cafes';
+    });
+
+    it('starts where the user left the map', async () => {
+      await show();
+
+      expect(localStorage).toHaveLength(0);
+
+      ctx.map.setView([49.5, 11.4], 9, { animate: false });
+      await again();
+
+      expect(view()).toEqual(['49.50', '11.40', 9]);
+    });
+
+    it('shows all again and forgets the view', async () => {
+      await show();
+      const start = view();
+      ctx.map.setView([49.5, 11.4], 9, { animate: false });
+      ctx.element.querySelector('.gps-map-show-all').click();
+
+      expect(view()).toEqual(start);
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it('shows all after a zoom that is still running', async () => {
+      await show();
+      const start = view();
+      ctx.map.fire('zoomstart');
+      ctx.element.querySelector('.gps-map-show-all').click();
+      ctx.map.setView([49.5, 11.4], 9, { animate: false });
+
+      expect(view()).toEqual(start);
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it('does not take a new size of the page for a move of the user', async () => {
+      await show();
+      width = 500;
+      window.dispatchEvent(new Event('resize'));
+      await new Promise((done) => { setTimeout(done, 50); });
+      resized();
+      // Leaflet reports the move of its own resize 200 ms later
+      await new Promise((done) => { setTimeout(done, 300); });
+
+      expect(ctx.map.getSize().x).toBe(500);
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it('has a named button, which neither jumps nor activates the map', async () => {
+      await show();
+      const button = ctx.element.querySelector('.gps-map-show-all');
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      button.dispatchEvent(event);
+
+      expect([button.title, button.getAttribute('aria-label')]).toEqual(['Show all', 'Show all']);
+      expect(event.defaultPrevented).toBe(true);
+      expect(ctx.map.scrollWheelZoom.enabled()).toBe(false);
+    });
+
+    it('works without the storage of the browser', async () => {
+      const refuse = () => { throw new DOMException('denied', 'SecurityError'); };
+      const refused = ['getItem', 'setItem', 'removeItem'].map(name => vi.spyOn(Storage.prototype, name).mockImplementation(refuse));
+      try {
+        await show();
+        const start = view();
+        ctx.map.setView([49.5, 11.4], 9, { animate: false });
+        ctx.showAll();
+
+        expect(view()).toEqual(start);
+        refused.forEach(call => expect(call).toHaveBeenCalled());
+      } finally {
+        refused.forEach(call => call.mockRestore());
+      }
+    });
+
+    it('shows all with a broken view', async () => {
+      await show();
+      const start = view();
+      localStorage.setItem('gps-map-cafes', '{"lat": "x"}');
+      await again();
+
+      expect(view()).toEqual(start);
+    });
+
+    it('keeps no view and offers no button without a name', async () => {
+      ctx.rememberValue = '';
+      await show();
+      ctx.map.setView([49.5, 11.4], 9, { animate: false });
+
+      expect(localStorage).toHaveLength(0);
+      expect(ctx.element.querySelector('.gps-map-show-all')).toBeNull();
+    });
   });
 
   it('draws nothing if it was removed while the library was loading', async () => {

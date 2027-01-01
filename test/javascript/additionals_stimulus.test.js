@@ -62,6 +62,22 @@ describe('additionals_stimulus.js', () => {
       await expect(loaded).resolves.toBeUndefined();
     });
 
+    // e.g. several maps on one page
+    it('waits for an asset another caller is still loading', async () => {
+      const loaded = vi.fn();
+      window.AdditionalsHelpers.loadLibrary('chartjs_treemap');
+      await tick();
+      window.AdditionalsHelpers.loadLibrary('chartjs_treemap').then(loaded);
+      await tick();
+
+      expect(loaded).not.toHaveBeenCalled();
+
+      finish('load');
+      await tick();
+
+      expect(loaded).toHaveBeenCalled();
+    });
+
     // The assets of a library build on each other
     it('loads the next asset after the previous one', async () => {
       window.AdditionalsHelpers.loadLibrary('chartjs_matrix');

@@ -87,6 +87,15 @@ class DashboardsHelperTest < Additionals::HelperTest
     assert_equal [], block_libraries(DashboardContentStub.test_block('plain', nil).new(DashboardContentStub.new))
   end
 
+  def test_block_libraries_include_the_select_field_of_a_list
+    plain, own_field = [nil, 'dashboards/settings/check_boxes'].map do |field|
+      block_class = Class.new(DashboardBlocks::Base) { setting :names, type: :list, values: %w[a], **{ field: }.compact }
+      block_libraries block_class.new(DashboardContentStub.new)
+    end
+
+    assert_equal [[:select_fields], []], [plain, own_field]
+  end
+
   def test_block_libraries_of_a_block_loaded_after_the_page
     block = DashboardContentStub.test_block('chart', %i[chartjs_treemap mermaid]).new DashboardContentStub.new
 

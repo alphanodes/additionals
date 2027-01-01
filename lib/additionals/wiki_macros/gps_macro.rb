@@ -92,24 +92,12 @@ module Additionals
           request.present? && (request.format&.html? || request.xhr?)
         end
 
-        # The script comes with the map, so pages without one do not load it. It is
-        # a module, which the browser runs once, however many maps a page has.
         def render_map(view, points, height, map_layer)
-          view.safe_join [view.javascript_include_tag('controllers/gps_map_controller', plugin: 'additionals', type: 'module'),
-                          map_tag(view, points, height, map_layer)]
-        end
-
-        def map_tag(view, points, height, map_layer)
-          view.tag.div class: 'gps-map',
-                       role: 'group',
-                       aria: { label: points.filter_map(&:name).to_comma_list.presence || 'GPS' },
-                       style: "--gps-map-height: #{height}px",
-                       data: { controller: 'gps-map',
-                               gps_map_points_value: points.map(&:to_map),
-                               gps_map_layers_value: GpsMapSettings.layers(first: map_layer),
-                               gps_map_overlay_value: GpsMapSettings.overlay || {},
-                               gps_map_zoom_in_value: I18n.t(:text_zoom_in),
-                               gps_map_zoom_out_value: I18n.t(:text_zoom_out) }
+          GpsMap.render view,
+                        points: points.map(&:to_map),
+                        height:,
+                        map_layer:,
+                        label: points.filter_map(&:name).to_comma_list
         end
 
         def render_points(view, points, height:, map_layer: nil, service: nil, zoom: nil, layer: nil)
@@ -117,7 +105,7 @@ module Additionals
             point_links = filter_links links(point.lat, point.lon, zoom:, layer:), service
             view.tag.div render_links(view, point_links, name: point.name)
           end
-          lines << render_map(view, points, height, map_layer) if height && map_supported?(view) && GpsMapSettings.layers.any?
+          lines << render_map(view, points, height, map_layer) if height && map_supported?(view) && GpsMap.available?
           view.tag.div view.safe_join(lines), class: 'gps-points'
         end
       end

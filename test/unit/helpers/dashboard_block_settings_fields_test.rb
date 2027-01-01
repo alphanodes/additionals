@@ -86,6 +86,12 @@ class DashboardBlockSettingsFieldsTest < Additionals::HelperTest
     assert_equal %w[week month], fields('select[name="settings[test][interval]"] option').pluck('value')
   end
 
+  def test_list_is_a_select_field_with_its_renderer
+    select = field 'select[multiple][name="settings[test][projects][]"]'
+
+    assert_equal %w[additionals-select tag], [select['data-controller'], select['data-additionals-select-renderer-value']]
+  end
+
   def test_list_is_a_multiple_select_with_the_stored_values
     assert_equal %w[1 3], fields('select[multiple][name="settings[test][projects][]"] option[selected]').pluck('value')
   end
@@ -245,7 +251,7 @@ class DashboardBlockSettingsFieldsTest < Additionals::HelperTest
       setting :only_on_projects, type: :boolean, label: :field_project
       setting :compact, type: :boolean, label: :label_compact
       setting :interval, type: :enum, label: :label_chart_interval, values: %w[week month], default: 'week'
-      setting :projects, type: :list, label: :label_project_plural, values: [%w[A 1], %w[B 2], %w[C 3]]
+      setting :projects, type: :list, label: :label_project_plural, values: [%w[A 1], %w[B 2], %w[C 3]], renderer: 'tag'
       setting :groups, type: :list, label: :label_group_plural, info: :label_group_plural, values: [%w[X 1], %w[Y 2]],
                        field: 'dashboards/settings/check_boxes'
       setting :queries, type: :enum, label: :label_query_plural, values: []

@@ -29,6 +29,7 @@ DEFINITIONS = {
 | `shown_with` | Key of a boolean setting, or `{ key => values }` of an enum setting: a form shows the field only while it is on or has one of the values (e.g. the days of a fixed period), a hidden field is not sent |
 | `reset_by` | Key of another setting: a given change of it drops the stored value and ignores a given one (`not_applied_keys`); a `secret` keeps a given value, e.g. a token with `reset_by: :url` |
 | `field` | Partial of its field in a form built from the settings (dashboard blocks), for a setting the fields of the types cannot show |
+| `renderer` | How the [select field](select-fields.md#renderers) of a `list` shows its entries, e.g. `tag` |
 | `wide` | The field has the width of the form, with labels of its own |
 | `secret` | A token, key or password: `describe` leaves out its value, a form built from the settings never fills it in |
 | `topic` | The topic the setting belongs to, see [Extended Settings](extended-settings.md) |

@@ -621,6 +621,13 @@ class SettingsSchemaTest < Additionals::TestCase
     assert_predicate schema_for(definitions, options: 'a: 1'), :valid?
   end
 
+  # How a form shows the entries is of no use for a program
+  def test_describe_renderer_for_a_form_only
+    schema = schema_for({ tags: { type: :list, values: %w[a], renderer: 'tag' } }, {})
+
+    assert_equal ['tag', nil], [schema.describe(html: true).first[:renderer], schema.describe.first[:renderer]]
+  end
+
   def test_describe_topic
     definitions = { name: { type: :string, topic: :issues } }
 

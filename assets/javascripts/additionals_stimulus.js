@@ -57,11 +57,13 @@ const additionalsAssetLoads = new Map();
 // Loads one asset of a library unless the page has it already, e.g. from the
 // libraries the server put into the head
 function loadAdditionalsAsset({ type, url }) {
-  const selector = type === 'css' ? `link[href="${url}"]` : `script[src="${url}"]`;
-  if (document.querySelector(selector)) {
-    return Promise.resolve();
-  }
+  // Asked first: the element of a running load is on the page already, its
+  // library is not
   if (!additionalsAssetLoads.has(url)) {
+    const selector = type === 'css' ? `link[href="${url}"]` : `script[src="${url}"]`;
+    if (document.querySelector(selector)) {
+      return Promise.resolve();
+    }
     additionalsAssetLoads.set(url, new Promise((resolve, reject) => {
       const element = document.createElement(type === 'css' ? 'link' : 'script');
       if (type === 'css') {

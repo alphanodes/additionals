@@ -48,7 +48,10 @@ module DashboardsHelper
   end
 
   def block_libraries(dashboard_block)
-    Array dashboard_block.async&.dig(:libraries)
+    libs = Array dashboard_block.async&.dig(:libraries)
+    # The field of a list, see dashboard_block_setting_field
+    libs += [:select_fields] if dashboard_block.settings_definitions.any? { |_key, setting| setting[:type] == :list && !setting[:field] }
+    libs
   end
 
   def dashboard_sidebar?(dashboard, params)
@@ -660,10 +663,10 @@ module DashboardsHelper
       additionals_settings_select key, options_for_select(offered_setting_values(setting, value), value),
                                   include_blank: setting[:default].nil?, **options
     when :list
-      # Without the blank value a list without any chosen entry is not sent
-      safe_join [hidden_field_tag("#{tag_name}[]", '', id: nil),
-                 additionals_settings_select(key, options_for_select(offered_setting_values(setting, value), value),
-                                             **options, tag_name: "#{tag_name}[]", multiple: true)]
+      name = "#{tag_name}[]"
+      safe_join [label_tag(name, additionals_settings_label(key, options)),
+                 additionals_select_tag(name, options_for_select(offered_setting_values(setting, value), value),
+                                        multiple: true, renderer: setting[:renderer])]
     else
       raise ArgumentError, "No settings field for #{key} of type #{setting[:type]}, the block needs a field for it"
     end

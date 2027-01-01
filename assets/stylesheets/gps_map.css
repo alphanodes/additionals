@@ -1,4 +1,4 @@
-/* Markers of the map of the gps macro. Loaded with Leaflet, which places them
+/* Markers of the maps. Loaded with Leaflet, which places them
    with position: absolute, so no position may be set here. */
 .gps-map-point {
   box-sizing: border-box;
@@ -23,4 +23,44 @@
 .leaflet-tooltip.gps-map-label {
   padding: 1px 6px;
   font-weight: bold;
+}
+
+.gps-map-place + .gps-map-place {
+  margin-top: 0.8em;
+}
+
+.gps-map-show-all svg {
+  width: 18px;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+}
+
+/* Leaflet moves the inputs down to the text, but Redmine already centers them */
+.gps-map .leaflet-control-layers label > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.gps-map .leaflet-control-layers-selector {
+  top: 0;
+  margin-block: 0;
+}
+
+/* A place reached with the keyboard */
+.gps-map path.leaflet-interactive:focus-visible {
+  outline: none;
+  stroke: var(--oc-gray-9);
+  stroke-width: 4;
+}
+
+/* Color of a group in the switch of the layers */
+.gps-map-swatch {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  vertical-align: -0.05em;
 }

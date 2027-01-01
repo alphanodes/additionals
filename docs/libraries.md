@@ -11,7 +11,7 @@
 | `chartjs_annotation`, `chartjs_colorschemes`, `chartjs_datalabels` | A single Chart.js plugin |
 | `chartjs_matrix` | The matrix chart type of Chart.js |
 | `chartjs_sankey`, `chartjs_treemap` | The sankey or treemap chart type of Chart.js, with `chartjs` |
-| `gps_map` | Leaflet with the styles of the maps of the `gps` macro |
+| `gps_map` | Leaflet with the styles of the maps (`Additionals::GpsMap`, `gps` macro) |
 | `mermaid` | mermaid with `AdditionalsMermaid.render`, which draws the diagrams |
 | `query_chart` | Styles of query chart blocks and their settings form |
 | `select_fields` | The library behind the [select fields](select-fields.md) with its styles and the filter registry |

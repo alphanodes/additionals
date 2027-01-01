@@ -107,9 +107,11 @@ class GpsMapController extends Controller {
     this.forgetView();
   }
 
-  // The labels of points need room next to them, places have none
+  // Places of layers turned off do not count, unless nothing else is left. The
+  // labels of points need room next to them, places have none
   fitAll() {
-    const positions = [...this.pointsValue, ...this.placesValue].map(({ lat, lon }) => [lat, lon]);
+    const shown = [...this.pointsValue, ...this.shownPlaces()];
+    const positions = (shown.length ? shown : this.placesValue).map(({ lat, lon }) => [lat, lon]);
     if (!positions.length) {
       this.map.setView([0, 0], 1);
       return;
@@ -117,6 +119,14 @@ class GpsMapController extends Controller {
 
     const padding = this.pointsValue.length ? 45 : 20;
     this.map.fitBounds(positions, { padding: [padding, padding], maxZoom: 16, reset: true });
+  }
+
+  shownPlaces() {
+    return this.spots.flat().filter(({ layers }) => this.layersShown(layers)).map(({ place }) => place);
+  }
+
+  layersShown(layers) {
+    return layers.some(({ layer }) => this.map.hasLayer(layer));
   }
 
   addShowAll() {
@@ -209,7 +219,8 @@ class GpsMapController extends Controller {
       const key = `${place.lat},${place.lon}`;
       spots.set(key, [...(spots.get(key) ?? []), { place, layers }]);
     });
-    spots.forEach((spot) => {
+    this.spots = [...spots.values()];
+    this.spots.forEach((spot) => {
       const colors = new Map(spot.flatMap(({ layers }) => layers.map(({ layer, color }) => [layer, color])));
       colors.forEach((color, layer) => this.placeMarker(spot, color).addTo(layer));
     });
@@ -222,7 +233,7 @@ class GpsMapController extends Controller {
   // Tells about the places of the spot whose layers are on
   placeMarker(spot, color) {
     const { lat, lon } = spot[0].place;
-    const shown = () => spot.filter(({ layers }) => layers.some(({ layer }) => this.map.hasLayer(layer))).map(({ place }) => place);
+    const shown = () => spot.filter(({ layers }) => this.layersShown(layers)).map(({ place }) => place);
     const list = (build) => {
       const element = document.createElement('div');
       element.append(...shown().map(build));

@@ -35,7 +35,7 @@ describe('GpsMapController', () => {
       pointsValue: { value: [
         { name: 'Parking', lat: 49.60199, lon: 11.59929, parking: true },
         { name: '<b>Wall</b>', lat: 49.597133, lon: 11.601983, parking: false },
-      ] },
+      ], writable: true },
       placesValue: { value: [], writable: true },
       groupsValue: { value: [], writable: true },
       layersValue: { value: [
@@ -532,6 +532,61 @@ describe('GpsMapController', () => {
 
       expect(view()).toEqual(start);
       expect(localStorage).toHaveLength(0);
+    });
+
+    describe('with places in groups', () => {
+      const SOUTH = { name: 'South', lat: 49, lon: 11 };
+      const MIDDLE = { name: 'Middle', lat: 49.5, lon: 11.5 };
+      const NORTH = { name: 'North', lat: 51, lon: 13 };
+
+      // The places in the map after the given groups were turned off
+      const shownWithout = async (groups, places) => {
+        ctx.pointsValue = [];
+        ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }, { name: 'Restaurant', color: '#1971c2' }];
+        ctx.placesValue = places;
+        await show();
+        groups.forEach(index => ctx.element.querySelectorAll('.leaflet-control-layers-overlays input')[index].click());
+        ctx.element.querySelector('.gps-map-show-all').click();
+        return places.filter(({ lat, lon }) => ctx.map.getBounds().contains([lat, lon])).map(({ name }) => name);
+      };
+
+      it('shows all places of the groups that are on', async () => {
+        const places = [{ ...SOUTH, groups: [1] }, { ...MIDDLE, groups: [1] }, { ...NORTH, groups: [0] }];
+
+        expect(await shownWithout([0], places)).toEqual(['South', 'Middle']);
+      });
+
+      it('shows a place as long as one of its groups is on', async () => {
+        const places = [{ ...SOUTH, groups: [1] }, { ...MIDDLE, groups: [0, 1] }, { ...NORTH, groups: [0] }];
+
+        expect(await shownWithout([0], places)).toEqual(['South', 'Middle']);
+      });
+
+      it('shows places without a group in any case', async () => {
+        const places = [{ ...SOUTH, groups: [1] }, MIDDLE, { ...NORTH, groups: [0] }];
+
+        expect(await shownWithout([0], places)).toEqual(['South', 'Middle']);
+      });
+
+      it('shows all places with all groups on or off', async () => {
+        const places = [{ ...SOUTH, groups: [1] }, { ...NORTH, groups: [0] }];
+
+        expect(await shownWithout([], places)).toEqual(['South', 'North']);
+
+        ctx.disconnect();
+
+        expect(await shownWithout([0, 1], places)).toEqual(['South', 'North']);
+      });
+
+      it('stays where it is when a group is turned off', async () => {
+        ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }];
+        ctx.placesValue = [{ ...NORTH, groups: [0] }];
+        await show();
+        const start = view();
+        ctx.element.querySelector('.leaflet-control-layers-overlays input').click();
+
+        expect(view()).toEqual(start);
+      });
     });
 
     it('shows all after a zoom that is still running', async () => {

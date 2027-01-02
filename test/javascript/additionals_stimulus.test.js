@@ -11,6 +11,37 @@ const globalEval = eval; // eslint-disable-line no-eval
 globalEval(scriptContent);
 
 describe('additionals_stimulus.js', () => {
+  describe('colors', () => {
+    it.each([
+      ['#1971c2', [25, 113, 194]],
+      ['#FFF', [255, 255, 255]],
+      ['#f80', [255, 136, 0]],
+      ['rgb(1, 20, 255)', [1, 20, 255]],
+      ['red', null],
+      ['#12345', null],
+      ['', null],
+      [undefined, null],
+    ])('reads the parts of %s', (color, parts) => {
+      expect(window.AdditionalsHelpers.colorParts(color)).toEqual(parts);
+    });
+
+    it.each([
+      ['#000', 0],
+      ['#fff', 1],
+      ['#f00', 0.2126],
+      ['#00ff00', 0.7152],
+      ['rgb(0, 0, 255)', 0.0722],
+      ['#808080', 0.2159],
+      ['#0a0a0a', 0.003],
+    ])('tells the luminance of %s', (color, luminance) => {
+      expect(window.AdditionalsHelpers.colorLuminance(color)).toBeCloseTo(luminance, 4);
+    });
+
+    it('knows no luminance of other notations', () => {
+      expect(window.AdditionalsHelpers.colorLuminance('red')).toBeNull();
+    });
+  });
+
   describe('loadLibrary', () => {
     const scripts = () => [...document.head.querySelectorAll('script[src^="/assets/"]')];
     // jsdom loads no scripts, the test fires their load and error events itself

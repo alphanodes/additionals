@@ -28,12 +28,16 @@ function scriptFunction(file, name, deps = {}) {
   return new Function(...Object.keys(deps), `return ${body};`)(...Object.values(deps));
 }
 
+const colorParts = scriptFunction('additionals_stimulus.js', 'colorParts');
+
 // Mock AdditionalsHelpers (normally provided by additionals_stimulus.js), its
-// tooltip helper is the real one
+// helpers for tooltips and colors are the real ones
 globalThis.AdditionalsHelpers = {
   csrfToken: () => 'test-csrf-token',
   fetchJSON: vi.fn(),
   titleCutText: scriptFunction('additionals_stimulus.js', 'titleCutText'),
+  colorParts,
+  colorLuminance: scriptFunction('additionals_stimulus.js', 'colorLuminance', { colorParts }),
 };
 
 // escapeHtml of additionals.js, where it is global

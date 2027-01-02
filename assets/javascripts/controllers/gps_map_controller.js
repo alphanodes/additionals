@@ -384,18 +384,9 @@ function safeColor(color, fallback) {
   return /^#(?:[0-9a-f]{3}){1,2}$/i.test(color) ? color : fallback;
 }
 
-// Too light for a white rim, e.g. a pale color of a tag. Luminance and contrast
-// as defined by WCAG.
+// Too light for a white rim, e.g. a pale color of a tag. Contrast as defined by WCAG.
 function isLight(color) {
-  const digits = color.slice(1);
-  const size = digits.length / 3;
-  const [red, green, blue] = [0, 1, 2].map((index) => {
-    const part = digits.slice(index * size, (index + 1) * size);
-    const value = parseInt(size === 1 ? part + part : part, 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = (0.2126 * red) + (0.7152 * green) + (0.0722 * blue);
-  return 1.05 / (luminance + 0.05) < MIN_RIM_CONTRAST;
+  return 1.05 / (AdditionalsHelpers.colorLuminance(color) + 0.05) < MIN_RIM_CONTRAST;
 }
 
 function markerStyle(color) {

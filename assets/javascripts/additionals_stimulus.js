@@ -1,6 +1,6 @@
 /* exported AdditionalsHelpers */
-// Foundation for Stimulus controllers: shared helpers (CSRF, fetch, cut
-// texts with their tooltip)
+// Foundation for Stimulus controllers: shared helpers (CSRF, fetch, colors,
+// cut texts with their tooltip)
 
 // A text shown in full gets no tooltip, it would only repeat it. A cut one
 // gets its whole text, checked when the pointer comes as the room may change.
@@ -84,8 +84,36 @@ function loadAdditionalsAsset({ type, url }) {
   return additionalsAssetLoads.get(url);
 }
 
+// Red, green and blue of #rgb, #rrggbb and rgb(), null for other notations
+function colorParts(color) {
+  const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(color || '');
+  if (rgb) {
+    return rgb.slice(1).map(Number);
+  }
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color || '');
+  if (!hex) {
+    return null;
+  }
+  const digits = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
+  return digits.match(/../g).map((part) => parseInt(part, 16));
+}
+
+// Relative luminance of a color as WCAG defines it, null for notations
+// colorParts does not read
+function colorLuminance(color) {
+  const parts = colorParts(color);
+  if (!parts) {
+    return null;
+  }
+  const [red, green, blue] = parts.map((part) => part / 255)
+    .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+  return (0.2126 * red) + (0.7152 * green) + (0.0722 * blue);
+}
+
 window.AdditionalsHelpers = {
   titleCutText,
+  colorParts,
+  colorLuminance,
 
   csrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');

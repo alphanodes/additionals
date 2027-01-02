@@ -578,22 +578,8 @@ function lineFill(payload, index) {
 // A color with an opacity, for #rgb, #rrggbb and rgb() as CSS custom
 // properties and color schemes hold them; other notations are returned unchanged
 export function colorWithAlpha(color, alpha) {
-  const parts = rgbParts(color);
+  const parts = AdditionalsHelpers.colorParts(color);
   return parts ? `rgba(${parts.join(', ')}, ${alpha})` : color;
-}
-
-// Red, green and blue of #rgb, #rrggbb and rgb(), null for other notations
-function rgbParts(color) {
-  const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(color || '');
-  if (rgb) {
-    return rgb.slice(1).map(Number);
-  }
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color || '');
-  if (!hex) {
-    return null;
-  }
-  const digits = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
-  return digits.match(/../g).map((part) => parseInt(part, 16));
 }
 
 // A filled line fades out towards the axis. The chart area is only known
@@ -1161,22 +1147,10 @@ function textMeasure(family) {
   };
 }
 
-// Relative luminance of a color as WCAG defines it, null for notations
-// rgbParts does not read
-function luminance(color) {
-  const parts = rgbParts(color);
-  if (!parts) {
-    return null;
-  }
-  const [red, green, blue] = parts.map((part) => part / 255)
-    .map((part) => (part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
-  return (0.2126 * red) + (0.7152 * green) + (0.0722 * blue);
-}
-
 // Dark text where it has the better contrast to the color; colors of other
 // notations get the dark text
 export function contrastingText(color, dark, light) {
-  const value = luminance(color);
+  const value = AdditionalsHelpers.colorLuminance(color);
   return value === null || value > LIGHT_LUMINANCE ? dark : light;
 }
 
@@ -1395,7 +1369,7 @@ export function sankeyConfig(canvas, payload) {
   const scheme = schemeColors(payload) || [schemeColor(payload)];
   // Thin flows in the light colors of a scheme vanish on white, e.g. the
   // yellow of YlGnBu; a scheme of light colors only keeps them all
-  const readable = scheme.filter((color) => (luminance(color) ?? 0) <= SANKEY_MAX_LUMINANCE);
+  const readable = scheme.filter((color) => (AdditionalsHelpers.colorLuminance(color) ?? 0) <= SANKEY_MAX_LUMINANCE);
   const colors = readable.length > 0 ? readable : scheme;
   const rootColor = cssVar(canvas, '--oc-gray-6');
   // One color per family: at every level it shows which projects belong

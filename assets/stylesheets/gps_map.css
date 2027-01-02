@@ -64,3 +64,8 @@
   border-radius: 50%;
   vertical-align: -0.05em;
 }
+
+/* Like the dark rim of its markers */
+.gps-map-swatch-light {
+  box-shadow: inset 0 0 0 1px var(--oc-gray-7);
+}

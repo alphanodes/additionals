@@ -540,6 +540,32 @@ describe('GpsMapController', () => {
     expect(ctx.element.querySelectorAll('.leaflet-control-layers-overlays .gps-map-swatch')).toHaveLength(1);
   });
 
+  it('sets off markers and swatches of light colors with a dark rim', async () => {
+    ctx.groupsValue = [{ name: 'Gym', color: '#f3ecb6' }, { name: 'Cafe', color: '#2f6b4f' }];
+    ctx.placesValue = [{ name: 'A', lat: 49.5, lon: 11.5, groups: [0] }, { name: 'B', lat: 49.6, lon: 11.6, groups: [1] }];
+    width = 800;
+    await ctx.connect();
+    resized();
+
+    expect(Array.from(ctx.element.querySelectorAll('path.leaflet-interactive'), path => [path.getAttribute('fill'), path.getAttribute('stroke')]))
+      .toEqual([['#f3ecb6', '#495057'], ['#2f6b4f', '#fff']]);
+    expect(Array.from(ctx.element.querySelectorAll('.gps-map-swatch'), swatch => swatch.classList.contains('gps-map-swatch-light')))
+      .toEqual([true, false]);
+  });
+
+  it.each([
+    ['#ffffff', '#495057'],
+    ['#fff', '#495057'],
+    ['#ff0', '#495057'],
+    ['#23dbbe', '#495057'],
+    ['#fd73fe', '#fff'],
+    ['#e8590c', '#fff'],
+    ['#00f', '#fff'],
+    ['#000000', '#fff'],
+  ])('gives a marker in %s the rim %s', (fill, rim) => {
+    expect(ctx.overlayStyle({ 'marker-color': fill })).toMatchObject({ fillColor: fill, color: rim });
+  });
+
   it('takes only a color for the places of the additional layer', () => {
     expect(ctx.overlayStyle({ 'marker-color': '#2f6b4f' }).fillColor).toBe('#2f6b4f');
     expect(ctx.overlayStyle({ 'marker-color': 'url(#x)' }).fillColor).toBe('#495057');

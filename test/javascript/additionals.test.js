@@ -19,6 +19,97 @@ const globalEval = eval; // eslint-disable-line no-eval
 globalEval(scriptContent);
 
 describe('additionals.js', () => {
+  // Redmine focuses the first text field of #content, unless something in there has the focus
+  describe('focus on page load', () => {
+    const place = (element, top) => {
+      element.getClientRects = () => [{}];
+      element.getBoundingClientRect = () => ({ top });
+    };
+
+    // the field is hidden without a position, as jsdom has no layout
+    const loadPage = (html, fieldTop) => {
+      document.body.innerHTML = `<div id="content">${html}</div>`;
+      document.querySelectorAll('h2, .box').forEach(element => place(element, 0));
+      const field = document.querySelector('.field');
+      if (field && fieldTop !== undefined) { place(field, fieldTop); }
+      window.dispatchEvent(new Event('DOMContentLoaded'));
+    };
+
+    const page = '<h2>Title</h2><textarea class="field"></textarea>';
+
+    afterEach(() => {
+      window.location.hash = '';
+      document.body.innerHTML = '';
+    });
+
+    it('goes to the heading if the field is below the window', () => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      loadPage(page, window.innerHeight + 100);
+
+      expect(document.activeElement).toBe(document.querySelector('h2'));
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      focus.mockRestore();
+    });
+
+    it('goes to the heading if the field is above the window of a restored page', () => {
+      loadPage(page, -100);
+
+      expect(document.activeElement).toBe(document.querySelector('h2'));
+    });
+
+    it('goes to the first shown element of a page without heading', () => {
+      loadPage('<p>hidden</p><div class="box">Text</div><textarea class="field"></textarea>', window.innerHeight + 100);
+
+      expect(document.activeElement).toBe(document.querySelector('.box'));
+    });
+
+    it('is left to Redmine if the field is in sight', () => {
+      loadPage(page, window.innerHeight - 24);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('is left to Redmine if the field is hidden', () => {
+      loadPage(page);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('goes to the field that asks for it', () => {
+      loadPage(`<input type="search" class="box" autofocus>${page}`, window.innerHeight + 100);
+
+      expect(document.activeElement).toBe(document.querySelector('.box'));
+    });
+
+    it('ignores a hidden field that asks for it', () => {
+      loadPage(`<input type="search" autofocus>${page}`, window.innerHeight + 100);
+
+      expect(document.activeElement).toBe(document.querySelector('h2'));
+    });
+
+    it('is left to Redmine if nothing above the field is shown', () => {
+      loadPage('<div><textarea class="field"></textarea></div>', window.innerHeight + 100);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('is left alone if the address names a part of the page', () => {
+      window.location.hash = '#note-5';
+      loadPage(page, window.innerHeight + 100);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('stays with an element of the content that already has it', () => {
+      document.body.innerHTML = `<div id="content">${page}<button>OK</button></div>`;
+      place(document.querySelector('.field'), window.innerHeight + 100);
+      document.querySelector('button').focus();
+      window.dispatchEvent(new Event('DOMContentLoaded'));
+
+      expect(document.activeElement).toBe(document.querySelector('button'));
+    });
+  });
+
   // Redmine blocks a posted form once it was submitted (data-submitted)
   describe('page restored with back', () => {
     const showPage = (persisted) => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));

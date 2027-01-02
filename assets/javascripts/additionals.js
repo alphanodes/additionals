@@ -16,6 +16,41 @@ window.addEventListener('pageshow', (event) => {
   document.querySelectorAll('form[data-submitted]').forEach((form) => form.removeAttribute('data-submitted'));
 });
 
+// Redmine puts the cursor into the first text field of #content on every page
+// load (defaultFocus). Where that field is out of sight, the browser scrolls
+// down to it, past everything above. defaultFocus keeps off as soon as
+// something inside #content has the focus, so the heading takes it then. Without
+// the focus the next key would be typed into a field nobody sees.
+// The capture listener of the window runs before the ready handlers of jQuery.
+window.addEventListener('DOMContentLoaded', () => {
+  const content = document.getElementById('content');
+  if (!content || window.location.hash || content.querySelector(':focus')) { return; }
+
+  const isRendered = element => element.getClientRects().length > 0;
+
+  // The browser may serve autofocus after defaultFocus, which then takes another field
+  const wanted = [...content.querySelectorAll('[autofocus]')].find(isRendered);
+  if (wanted) {
+    wanted.focus();
+    return;
+  }
+
+  const field = [...content.querySelectorAll('input[type=text], textarea')].find(isRendered);
+  if (!field) { return; }
+
+  // in sight as soon as the line of the cursor is, so a high text area counts too
+  const cursorLine = 24;
+  const { top } = field.getBoundingClientRect();
+  if (top >= 0 && top + cursorLine <= window.innerHeight) { return; }
+
+  const target = [...content.querySelectorAll('h2')].find(isRendered) ?? [...content.children].find(isRendered);
+  if (!target) { return; }
+
+  target.setAttribute('tabindex', '-1');
+  target.style.outline = 'none';
+  target.focus({ preventScroll: true });
+}, true);
+
 /* exported openExternalUrlsInTab */
 function openExternalUrlsInTab() {
   document.querySelectorAll('a.external').forEach(link => {

@@ -242,9 +242,10 @@ class GpsMapController extends Controller {
 
     const marker = L.circleMarker([lat, lon], { ...markerStyle(color), radius: spot.length > 1 ? 11 : 8 });
     marker.on('add', () => this.allowKeyboard(marker, () => shown().map(({ name }) => name).join(', ')));
-    return marker
+    marker
       .bindTooltip(() => this.placeNames(shown()))
       .bindPopup(() => list(place => this.placeDetails(place)), { maxHeight: 250 });
+    return popupReplacesTooltip(marker);
   }
 
   // Leaflet draws the marker as a path, which only the mouse could open. Its name
@@ -309,6 +310,7 @@ class GpsMapController extends Controller {
         if (!properties?.name) { return; }
 
         layer.bindTooltip(this.overlayLabel({ name: properties.name })).bindPopup(this.overlayLabel(properties));
+        popupReplacesTooltip(layer);
       },
     });
     overlay.once('add', () => this.loadOverlay(overlay));
@@ -380,6 +382,14 @@ function safeColor(color, fallback) {
 
 function markerStyle(color) {
   return { radius: 6, weight: 2, color: '#fff', opacity: 1, fillColor: color, fillOpacity: 1 };
+}
+
+// Leaflet opens the tooltip on a click and a tap too, on top of the popup that
+// has the same name
+function popupReplacesTooltip(layer) {
+  return layer
+    .on('popupopen', () => layer.closeTooltip())
+    .on('tooltipopen', () => { if (layer.isPopupOpen()) { layer.closeTooltip(); } });
 }
 
 // HTML, as the switch of Leaflet takes it

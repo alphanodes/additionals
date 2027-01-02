@@ -224,6 +224,77 @@ describe('GpsMapController', () => {
     expect(names()).toEqual(['One', 'Two']);
   });
 
+  // Leaflet opens the tooltip on a click as well, and a tap sends both events at once
+  describe('of a place and its popup, the tooltip', () => {
+    let layers;
+
+    const send = (layer, type) => layer.getElement().dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    const shown = () => layers.map(layer => [layer.isTooltipOpen(), layer.isPopupOpen()]);
+
+    const drawMap = async () => {
+      ctx.pointsValue.length = 0;
+      width = 800;
+      await ctx.connect();
+      resized();
+    };
+
+    const findLayers = () => {
+      layers = [];
+      ctx.map.eachLayer((layer) => { if (layer.getPopup?.() && layer.getElement?.()) { layers.push(layer); } });
+      return layers.length;
+    };
+
+    const sources = {
+      places: async () => {
+        ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6 }, { name: 'Two', lat: 49.7, lon: 11.7 }];
+        await drawMap();
+        findLayers();
+      },
+      'the additional layer': async () => {
+        const features = [[11.6, 49.6], [11.7, 49.7]].map(coordinates => (
+          { type: 'Feature', geometry: { type: 'Point', coordinates }, properties: { name: 'Place' } }
+        ));
+        globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ type: 'FeatureCollection', features }) }));
+        ctx.overlayValue = { name: 'Places', url: '/places.geojson' };
+        await drawMap();
+        await vi.waitFor(() => expect(findLayers()).toBe(2));
+      },
+    };
+
+    it.each(Object.keys(sources))('gives way to the popup on a click (%s)', async (name) => {
+      await sources[name]();
+      send(layers[0], 'mouseover');
+
+      expect(shown()).toEqual([[true, false], [false, false]]);
+
+      send(layers[0], 'click');
+
+      expect(shown()).toEqual([[false, true], [false, false]]);
+    });
+
+    it.each(Object.keys(sources))('stays away while the popup is open, but shows at other places (%s)', async (name) => {
+      await sources[name]();
+      send(layers[0], 'click');
+      send(layers[0], 'mouseover');
+
+      expect(shown()).toEqual([[false, true], [false, false]]);
+
+      send(layers[0], 'mouseout');
+      send(layers[1], 'mouseover');
+
+      expect(shown()).toEqual([[false, true], [true, false]]);
+    });
+
+    it('comes back once the popup is closed', async () => {
+      await sources.places();
+      send(layers[0], 'click');
+      ctx.map.closePopup();
+      send(layers[0], 'mouseover');
+
+      expect(shown()).toEqual([[true, false], [false, false]]);
+    });
+  });
+
   it.each([[800, true], [400, false]])('on a map of %i px the switch of the groups is open: %s', async (size, open) => {
     ctx.groupsValue = [{ name: 'Cafe', color: '#2f6b4f' }];
     ctx.placesValue = [{ name: 'One', lat: 49.6, lon: 11.6, groups: [0] }];
